@@ -7,6 +7,7 @@ const PIPELINE_STEPS = [
   { key: "jd_parse", label: "Parsing job description" },
   { key: "tailoring", label: "Creating fit plan" },
   { key: "rewriting", label: "Rewriting CV content" },
+  { key: "judging", label: "AI judges reviewing CV" },
 ];
 
 class LoadingOverlay extends HTMLElement {

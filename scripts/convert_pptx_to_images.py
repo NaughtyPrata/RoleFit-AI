@@ -50,7 +50,7 @@ def convert_pptx_to_pdf(pptx_path, output_dir):
             ],
             capture_output=True,
             text=True,
-            timeout=30
+            timeout=90
         )
         
         if result.returncode != 0:
@@ -68,7 +68,7 @@ def convert_pptx_to_pdf(pptx_path, output_dir):
         return pdf_path
         
     except subprocess.TimeoutExpired:
-        print("Error: LibreOffice conversion timed out (30s)")
+        print("Error: LibreOffice conversion timed out (90s)")
         return None
     except FileNotFoundError:
         print("Error: LibreOffice not found. Install with: brew install libreoffice")

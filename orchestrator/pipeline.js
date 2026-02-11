@@ -221,4 +221,59 @@ async function runRewritePipeline(variantId, instructions = "", feedback = "") {
   };
 }
 
-export { runExtractionPipeline, runTailoringPipeline, runRewritePipeline };
+const REVIEWERS = [
+  { id: "cv_reviewer_relevance", label: "Relevance", model_label: "GPT-5.2" },
+  { id: "cv_reviewer_narrative", label: "Narrative", model_label: "Claude Opus" },
+  { id: "cv_reviewer_accuracy", label: "Accuracy", model_label: "Gemini 2.5" },
+];
+
+async function runReviewPipeline(variantId) {
+  console.log("=== Review Pipeline Started (parallel) ===");
+
+  const registry = loadRegistry();
+  const variant = getVariant(variantId);
+  if (!variant) throw new Error(`Variant not found: ${variantId}`);
+
+  const profile = getMasterProfile(variant.master_profile_id);
+  if (!profile) throw new Error(`Master profile not found: ${variant.master_profile_id}`);
+
+  const results = await Promise.all(
+    REVIEWERS.map(async (r) => {
+      const agent = getAgent(registry, r.id);
+      const inputData = {
+        cv_json: variant.variant_json,
+        jd_text: variant.jd_text,
+      };
+      if (r.id === "cv_reviewer_accuracy") {
+        inputData.master_profile = profile.profile_json;
+      }
+      try {
+        const result = await executeAgent(agent, inputData);
+        console.log(`[review] ${r.label} (${r.model_label}): ${result.data.score}/100`);
+        return {
+          score: result.data.score,
+          label: r.label,
+          model: r.model_label,
+          focus: result.data.verdict,
+          strengths: result.data.strengths,
+          weaknesses: result.data.weaknesses,
+        };
+      } catch (err) {
+        console.error(`[review] ${r.label} failed:`, err.message);
+        return {
+          score: 0,
+          label: r.label,
+          model: r.model_label,
+          focus: `Review failed: ${err.message}`,
+          strengths: [],
+          weaknesses: [],
+        };
+      }
+    })
+  );
+
+  console.log("=== Review Pipeline Complete ===");
+  return results;
+}
+
+export { runExtractionPipeline, runTailoringPipeline, runRewritePipeline, runReviewPipeline };

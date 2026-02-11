@@ -6,7 +6,7 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 import { fileURLToPath } from "url";
-import { runExtractionPipeline, runTailoringPipeline, runRewritePipeline } from "../orchestrator/pipeline.js";
+import { runExtractionPipeline, runTailoringPipeline, runRewritePipeline, runReviewPipeline } from "../orchestrator/pipeline.js";
 import { extractJdText } from "../orchestrator/jd_extractor.js";
 import { getLatestVariant, getVariant, getMasterProfile } from "../db/index.js";
 
@@ -90,25 +90,42 @@ app.post(
     res.json({ ok: true, status: "processing" });
 
     (async () => {
+      const pipelineStart = Date.now();
+      const timer = (label, start) => console.log(`[timer] ${label}: ${((Date.now() - start) / 1000).toFixed(1)}s`);
       try {
         currentJob.step = "extraction";
+        let t = Date.now();
         const extraction = await runExtractionPipeline(cvFile.path);
+        timer("extraction", t);
 
         currentJob.step = "jd_parse";
+        t = Date.now();
         const jdText = await extractJdText(jdFile.path);
+        timer("jd_parse", t);
 
         currentJob.step = "tailoring";
+        t = Date.now();
         const tailoring = await runTailoringPipeline(extraction.master_profile_id, jdText);
+        timer("tailoring", t);
 
         currentJob.step = "rewriting";
+        t = Date.now();
         const genderInstruction = gender === "male" ? "The candidate is male. Use he/him pronouns." : "The candidate is female. Use she/her pronouns.";
         const fullInstructions = `${genderInstruction}\n${instructions}`.trim();
         await runRewritePipeline(tailoring.variant_id, fullInstructions, "");
+        timer("rewriting", t);
 
-        currentJob = { status: "complete", step: null, variant_id: tailoring.variant_id, error: null };
-        console.log(`[pipeline] Full pipeline complete. Variant: ${tailoring.variant_id}`);
+        currentJob.step = "judging";
+        t = Date.now();
+        const scores = await runReviewPipeline(tailoring.variant_id);
+        timer("judging", t);
+
+        currentJob = { status: "complete", step: null, variant_id: tailoring.variant_id, scores, error: null };
+        timer("TOTAL pipeline", pipelineStart);
+        console.log(`[pipeline] Complete. Variant: ${tailoring.variant_id}`);
       } catch (err) {
         currentJob = { status: "error", step: null, variant_id: null, error: err.message };
+        timer("FAILED at " + currentJob.step, pipelineStart);
         console.error("[pipeline] Error:", err);
       }
     })();
@@ -125,6 +142,7 @@ app.post("/api/regenerate", async (req, res) => {
   }
 
   try {
+    const t = Date.now();
     const instructions = fs.existsSync(path.join(UPLOAD_ROOT, "instructions.txt"))
       ? fs.readFileSync(path.join(UPLOAD_ROOT, "instructions.txt"), "utf-8")
       : "";
@@ -136,6 +154,7 @@ app.post("/api/regenerate", async (req, res) => {
     const fullInstructions = `${genderInstruction}\n${minReminder}\n${instructions}`.trim();
     const fullFeedback = feedback ? `${minReminder}\n\nUser feedback: ${feedback}` : "";
     const result = await runRewritePipeline(variantId, fullInstructions, fullFeedback);
+    console.log(`[timer] regenerate: ${((Date.now() - t) / 1000).toFixed(1)}s`);
     res.json({ ok: true, variant_json: result.variant_json, variant_id: variantId });
   } catch (err) {
     console.error("[regenerate] Error:", err);
@@ -166,7 +185,11 @@ app.get("/api/result", (req, res) => {
   if (!variant) {
     return res.status(404).json({ ok: false, error: "Variant not found" });
   }
-  res.json({ ok: true, variant_id: variant.id, variant_json: variant.variant_json });
+  const vj = { ...variant.variant_json };
+  if (vj.projects) {
+    vj.projects = vj.projects.filter((p) => p.title !== "NONE" && p.description !== "NONE");
+  }
+  res.json({ ok: true, variant_id: variant.id, variant_json: vj });
 });
 
 app.get("/api/render", (req, res) => {
@@ -222,6 +245,20 @@ app.get("/api/render", (req, res) => {
     config,
     slug: mp.slug,
   });
+});
+
+app.get("/api/review", async (req, res) => {
+  const { variant_id } = req.query;
+  if (!variant_id) {
+    return res.status(400).json({ ok: false, error: "variant_id is required" });
+  }
+  try {
+    const scores = await runReviewPipeline(variant_id);
+    res.json({ ok: true, scores });
+  } catch (err) {
+    console.error("[review] Error:", err);
+    res.status(500).json({ ok: false, error: err.message });
+  }
 });
 
 app.use((err, req, res, _next) => {

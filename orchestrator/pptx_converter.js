@@ -15,7 +15,7 @@ function convertPptxToImages(pptxPath, outputDir, jobId) {
     execFile(
       VENV_PYTHON,
       args,
-      { timeout: 60000 },
+      { timeout: 120000 },
       (error, stdout, stderr) => {
         if (stdout) console.log(stdout);
         if (stderr) console.error(stderr);

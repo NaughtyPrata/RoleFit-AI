@@ -5,7 +5,7 @@ import "../web-components/landing-footer.js";
 import "../web-components/review-score-card.js";
 import "../web-components/review-content.js";
 import "../web-components/review-feedback.js";
-import { dummyScores, dummyRewrite } from "./dummy_review_data.js";
+import { dummyRewrite } from "./dummy_review_data.js";
 
 function getVariantId() {
   const params = new URLSearchParams(window.location.search);
@@ -25,6 +25,19 @@ function renderScores(scores) {
   });
 }
 
+function renderScoresLoading() {
+  const scoresContainer = document.getElementById("review-scores");
+  scoresContainer.innerHTML = "";
+  ["Relevance", "Narrative", "Accuracy"].forEach((label) => {
+    const card = document.createElement("review-score-card");
+    card.setAttribute("score", "...");
+    card.setAttribute("label", label);
+    card.setAttribute("model", "Judging...");
+    card.setAttribute("focus", "");
+    scoresContainer.appendChild(card);
+  });
+}
+
 async function loadVariant(variantId) {
   try {
     const res = await fetch(`/api/result?variant_id=${variantId}`);
@@ -38,11 +51,30 @@ async function loadVariant(variantId) {
   return null;
 }
 
+async function loadReviewScores(variantId) {
+  try {
+    const res = await fetch(`/api/review?variant_id=${variantId}`);
+    const data = await res.json();
+    if (data.ok && data.scores) {
+      return data.scores;
+    }
+  } catch (err) {
+    console.error("Failed to load review scores:", err);
+  }
+  return null;
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
   const variantId = getVariantId();
   const content = document.getElementById("review-content");
 
-  renderScores(dummyScores);
+  const cachedScores = sessionStorage.getItem("cv_review_scores");
+  if (cachedScores) {
+    renderScores(JSON.parse(cachedScores));
+    sessionStorage.removeItem("cv_review_scores");
+  } else {
+    renderScoresLoading();
+  }
 
   if (variantId) {
     const variantJson = await loadVariant(variantId);
@@ -50,6 +82,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       content.setData(variantJson);
     } else {
       content.setData(dummyRewrite);
+    }
+
+    if (!cachedScores) {
+      const scores = await loadReviewScores(variantId);
+      if (scores) renderScores(scores);
     }
   } else {
     content.setData(dummyRewrite);
@@ -73,6 +110,9 @@ document.addEventListener("DOMContentLoaded", async () => {
       const data = await res.json();
       if (data.ok && data.variant_json) {
         content.setData(data.variant_json);
+        renderScoresLoading();
+        const scores = await loadReviewScores(variantId);
+        if (scores) renderScores(scores);
       }
     } catch (err) {
       console.error("Regenerate failed:", err);

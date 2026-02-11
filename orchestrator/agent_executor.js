@@ -32,8 +32,9 @@ function loadSchema(schemaFile) {
 }
 
 async function callOpenAI(agent, prompt, inputData) {
-  // Agent: slide_transcriber | Model: gpt-4o-mini | Called from: agent_executor.js
-  const messages = [{ role: "system", content: prompt }];
+  const isNewModel = /^(o1|o3|o4|gpt-5)/.test(agent.model);
+  const sysRole = isNewModel ? "developer" : "system";
+  const messages = [{ role: sysRole, content: prompt }];
 
   if (inputData.image_base64) {
     messages.push({
@@ -59,13 +60,18 @@ async function callOpenAI(agent, prompt, inputData) {
     });
   }
 
-  const response = await openaiClient.chat.completions.create({
+  const params = {
     model: agent.model,
     messages,
-    temperature: agent.params.temperature,
-    max_tokens: agent.params.max_tokens,
     response_format: { type: "json_object" },
-  });
+  };
+  if (isNewModel) {
+    params.max_completion_tokens = agent.params.max_tokens;
+  } else {
+    params.temperature = agent.params.temperature;
+    params.max_tokens = agent.params.max_tokens;
+  }
+  const response = await openaiClient.chat.completions.create(params);
 
   return JSON.parse(response.choices[0].message.content);
 }
@@ -165,10 +171,10 @@ function checkConstraints(output, schema, prefix = "") {
 
     if (typeof val === "string") {
       if (rule.minLength && val.length < rule.minLength) {
-        violations.push(`${path}: ${val.length} chars, need min ${rule.minLength} (UNDER by ${rule.minLength - val.length})`);
+        violations.push(`${path}: currently ${val.length} chars, minimum is ${rule.minLength}. ADD ${rule.minLength - val.length} more characters.`);
       }
       if (rule.maxLength && val.length > rule.maxLength) {
-        violations.push(`${path}: ${val.length} chars, max ${rule.maxLength} (OVER by ${val.length - rule.maxLength})`);
+        violations.push(`${path}: currently ${val.length} chars, maximum is ${rule.maxLength}. CUT ${val.length - rule.maxLength} characters (about ${Math.ceil((val.length - rule.maxLength) / 5)} words).`);
       }
     }
     if (Array.isArray(val)) {
@@ -208,7 +214,7 @@ function validateOutput(output, schemaFile) {
   return sanitizeBboxes(output);
 }
 
-const MAX_RETRIES = 2;
+const MAX_RETRIES = 4;
 
 async function callLLM(agent, prompt, inputData) {
   if (agent.provider === "openai") {
@@ -236,7 +242,7 @@ async function executeAgent(agent, inputData) {
     console.warn(`[${agent.id}] Attempt ${attempt} constraint violations:\n${report}`);
     console.log(`[${agent.id}] Retrying (${attempt}/${MAX_RETRIES})...`);
 
-    const fixPrompt = `${prompt}\n\n<constraint_violations>\nYour previous output had these violations. Fix ALL of them:\n${report}\n\nReturn the full corrected JSON. Do not explain, only output JSON.\n</constraint_violations>`;
+    const fixPrompt = `${prompt}\n\n<constraint_violations>\nYour previous output had these violations. Fix ALL of them:\n${report}\n\nFor OVER violations: shorten the text by removing filler words, adjectives, or redundant phrases until it fits. Count characters carefully.\nFor UNDER violations: expand the text with more specific details, evidence, or outcomes until it meets the minimum.\n\nReturn the full corrected JSON. Do not explain, only output JSON.\n</constraint_violations>`;
 
     const prevInput = { ...inputData, previous_output: validated };
     output = await callLLM(agent, fixPrompt, prevInput);

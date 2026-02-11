@@ -80,6 +80,9 @@ async function pollStatus(overlay, btn) {
 
       if (data.status === "complete" && data.variant_id) {
         overlay.setComplete();
+        if (data.scores) {
+          sessionStorage.setItem("cv_review_scores", JSON.stringify(data.scores));
+        }
         await new Promise((r) => setTimeout(r, 600));
         window.location.href = `/cv-review.html?variant_id=${data.variant_id}`;
         return;

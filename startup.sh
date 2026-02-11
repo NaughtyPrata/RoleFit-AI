@@ -17,6 +17,9 @@ lsof -ti:$PORT | xargs kill -9 2>/dev/null && echo "   ✅ Killed process on por
 lsof -ti:$API_PORT | xargs kill -9 2>/dev/null && echo "   ✅ Killed process on port $API_PORT" || echo "   ✅ Port $API_PORT is free"
 sleep 1
 
+echo "🧹 Killing zombie LibreOffice processes..."
+pkill -9 -f soffice 2>/dev/null && echo "   ✅ Killed leftover soffice processes" || echo "   ✅ No soffice processes found"
+
 echo "📦 Checking node_modules..."
 if [ ! -d "node_modules" ]; then
   echo "   📥 Installing dependencies..."
