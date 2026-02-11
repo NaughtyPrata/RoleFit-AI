@@ -7,15 +7,19 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "extract": "node scripts/run_extraction.js"
+    "extract": "node scripts/run_extraction.js",
+    "server": "node server/index.js"
   },
   "dependencies": {
-    "express": "^4.18.2",
+    "axios": "^1.6.7",
     "better-sqlite3": "^9.4.3",
     "dotenv": "^16.4.5",
+    "express": "^4.18.2",
+    "js-yaml": "^4.1.0",
+    "midi-player-js": "^2.0.16",
+    "multer": "^2.0.2",
     "openai": "^4.28.0",
-    "axios": "^1.6.7",
-    "js-yaml": "^4.1.0"
+    "soundfont-player": "^0.12.0"
   },
   "devDependencies": {
     "vite": "^5.1.4"

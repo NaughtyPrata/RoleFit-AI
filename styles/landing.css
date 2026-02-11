@@ -89,6 +89,44 @@
   min-height: 18px;
 }
 
+.drop-zone-error {
+  font-size: 12px;
+  font-weight: 600;
+  color: #dc2626;
+  min-height: 18px;
+}
+
+.drop-zone--error {
+  border-color: #dc2626;
+  background: #fef2f2;
+}
+
+.drop-zone--error .drop-zone-icon {
+  color: #dc2626;
+}
+
+.drop-zone--accepted {
+  border-color: #16a34a;
+  border-style: solid;
+  background: #f0fdf4;
+}
+
+.drop-zone--accepted .drop-zone-icon {
+  color: #16a34a;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.drop-zone--shake {
+  animation: shake 0.4s ease-in-out;
+}
+
 .instructions-section {
   display: flex;
   flex-direction: column;

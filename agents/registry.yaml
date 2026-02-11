@@ -75,3 +75,22 @@ agents:
       - no_invented_facts
       - never_delete_facts
       - flag_gaps_as_risks
+
+  - id: cv_rewriter
+    name: CV Rewriter
+    version: 0.1.0
+    enabled: true
+    provider: openai
+    model: gpt-4o
+    description: Rewrite candidate CV content tailored to a JD, respecting fixed layout character constraints.
+    tags: [rewriting, composition]
+    prompt_file: prompts/cv_rewriter.md
+    output_schema: schemas/cv_rewriter_output.schema.json
+    params:
+      temperature: 0.3
+      max_tokens: 4000
+    guardrails:
+      - output_json_only
+      - no_invented_facts
+      - respect_character_limits
+      - follow_user_instructions

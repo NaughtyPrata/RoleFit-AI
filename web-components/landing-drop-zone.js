@@ -19,6 +19,26 @@ class LandingDropZone extends HTMLElement {
     return this._file || null;
   }
 
+  _getAllowedExtensions() {
+    const accept = this.getAttribute("accept") || "";
+    return accept
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+  }
+
+  _validateFile(file) {
+    const allowed = this._getAllowedExtensions();
+    if (!allowed.length) return null;
+
+    const ext = "." + file.name.split(".").pop().toLowerCase();
+    if (!allowed.includes(ext)) {
+      const names = allowed.map((e) => e.replace(".", "").toUpperCase()).join(", ");
+      return `Invalid format. Please upload a ${names} file.`;
+    }
+    return null;
+  }
+
   _getIcon() {
     const icon = this.getAttribute("icon") || "upload";
     if (icon === "document") {
@@ -50,6 +70,7 @@ class LandingDropZone extends HTMLElement {
         <div class="drop-zone-label">${label}</div>
         <div class="drop-zone-hint">${hint}</div>
         <div class="drop-zone-file"></div>
+        <div class="drop-zone-error"></div>
         <input type="file" accept="${accept}" hidden />
       </div>
     `;
@@ -59,6 +80,7 @@ class LandingDropZone extends HTMLElement {
     const zone = this.querySelector(".drop-zone");
     const input = this.querySelector("input[type=file]");
     const fileDisplay = this.querySelector(".drop-zone-file");
+    const errorDisplay = this.querySelector(".drop-zone-error");
     if (!zone || !input) return;
 
     zone.addEventListener("click", () => input.click());
@@ -75,24 +97,60 @@ class LandingDropZone extends HTMLElement {
     zone.addEventListener("drop", (e) => {
       e.preventDefault();
       zone.classList.remove("drop-zone--over");
-      if (e.dataTransfer.files.length) {
-        this._setFile(e.dataTransfer.files[0], fileDisplay);
-      }
+      const file = e.dataTransfer.files[0];
+      if (file) this._processFile(file, zone, fileDisplay, errorDisplay);
     });
 
     input.addEventListener("change", () => {
-      if (input.files.length) {
-        this._setFile(input.files[0], fileDisplay);
-      }
+      const file = input.files[0];
+      if (file) this._processFile(file, zone, fileDisplay, errorDisplay);
+      input.value = "";
     });
   }
 
-  _setFile(file, display) {
+  _processFile(file, zone, fileDisplay, errorDisplay) {
+    const error = this._validateFile(file);
+    if (error) {
+      this._showError(error, zone, fileDisplay, errorDisplay);
+      return;
+    }
+    this._clearError(zone, errorDisplay);
     this._file = file;
-    if (display) display.textContent = file.name;
+    fileDisplay.textContent = file.name;
+    zone.classList.add("drop-zone--accepted");
     this.dispatchEvent(
       new CustomEvent("file-selected", { detail: { file }, bubbles: true })
     );
+  }
+
+  _showError(msg, zone, fileDisplay, errorDisplay) {
+    this._file = null;
+    fileDisplay.textContent = "";
+    errorDisplay.textContent = msg;
+    zone.classList.remove("drop-zone--accepted");
+    zone.classList.add("drop-zone--error");
+    zone.classList.add("drop-zone--shake");
+    setTimeout(() => zone.classList.remove("drop-zone--shake"), 500);
+    this.dispatchEvent(
+      new CustomEvent("file-rejected", { detail: { message: msg }, bubbles: true })
+    );
+  }
+
+  _clearError(zone, errorDisplay) {
+    errorDisplay.textContent = "";
+    zone.classList.remove("drop-zone--error");
+  }
+
+  clear() {
+    this._file = null;
+    const zone = this.querySelector(".drop-zone");
+    const fileDisplay = this.querySelector(".drop-zone-file");
+    const errorDisplay = this.querySelector(".drop-zone-error");
+    if (fileDisplay) fileDisplay.textContent = "";
+    if (errorDisplay) errorDisplay.textContent = "";
+    if (zone) {
+      zone.classList.remove("drop-zone--accepted", "drop-zone--error");
+    }
   }
 }
 

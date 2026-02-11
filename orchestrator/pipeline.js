@@ -10,6 +10,9 @@ import {
   insertSlideExtraction,
   getMasterProfile,
   insertVariant,
+  getVariant,
+  updateVariantJson,
+  getLatestVariant,
   updateMasterProfilePaths,
   updateSlideImagePaths,
 } from "../db/index.js";
@@ -186,4 +189,36 @@ async function runTailoringPipeline(masterProfileId, jdText) {
   };
 }
 
-export { runExtractionPipeline, runTailoringPipeline };
+async function runRewritePipeline(variantId, instructions = "", feedback = "") {
+  console.log("=== Rewrite Pipeline Started ===");
+
+  const registry = loadRegistry();
+  const variant = getVariant(variantId);
+  if (!variant) throw new Error(`Variant not found: ${variantId}`);
+
+  const profile = getMasterProfile(variant.master_profile_id);
+  if (!profile) throw new Error(`Master profile not found: ${variant.master_profile_id}`);
+
+  console.log("Step 1: Calling CV Rewriter agent...");
+  const rewriterAgent = getAgent(registry, "cv_rewriter");
+  const rewriteResult = await executeAgent(rewriterAgent, {
+    master_profile: profile.profile_json,
+    fit_plan: variant.fit_plan_json,
+    instructions,
+    feedback,
+  });
+  console.log("Step 1 complete: CV content rewritten");
+
+  console.log("Step 2: Saving rewritten content...");
+  updateVariantJson(variantId, rewriteResult.data);
+  console.log("Step 2 complete: variant_json updated");
+
+  console.log("=== Rewrite Pipeline Complete ===");
+  return {
+    variant_id: variantId,
+    variant_json: rewriteResult.data,
+    agent_logs: [rewriteResult.meta],
+  };
+}
+
+export { runExtractionPipeline, runTailoringPipeline, runRewritePipeline };

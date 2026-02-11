@@ -96,6 +96,25 @@ function getVariant(id) {
   };
 }
 
+function updateVariantJson(variantId, variantJson) {
+  getDb().prepare(
+    "UPDATE variants SET variant_json = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?"
+  ).run(JSON.stringify(variantJson), variantId);
+}
+
+function getLatestVariant(masterProfileId) {
+  const row = getDb().prepare(
+    "SELECT * FROM variants WHERE master_profile_id = ? ORDER BY created_at DESC LIMIT 1"
+  ).get(masterProfileId);
+  if (!row) return null;
+  return {
+    ...row,
+    jd_parse_json: JSON.parse(row.jd_parse_json),
+    fit_plan_json: JSON.parse(row.fit_plan_json),
+    variant_json: JSON.parse(row.variant_json),
+  };
+}
+
 function closeDb() {
   if (db) {
     db.close();
@@ -123,6 +142,8 @@ export {
   getSlideExtractions,
   insertVariant,
   getVariant,
+  updateVariantJson,
+  getLatestVariant,
   updateMasterProfilePaths,
   updateSlideImagePaths,
   closeDb,
