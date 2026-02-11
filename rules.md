@@ -17,7 +17,9 @@ No React or other heavy frameworks.
 No inline CSS.  
 No internal CSS inside HTML.  
 No `!important`.  
-No hard coded API keys. If detected, remove immediately and move to `.env`.
+No hard coded API keys. If detected, remove immediately and move to `.env` then warn the user
+NO css inside a JS file
+No Prompts inside a JS file
 
 ## HTML Rules
 Every HTML file must include a top comment stating:  
@@ -60,6 +62,8 @@ Create and maintain `startup.sh` in the project root.
 Use `.env` for port and any API keys.  
 If `PORT` is not present, add it using an uncommon port number to avoid conflicts on Mac.  
 Add `.env` to `.gitignore` immediately once created.
+Add model of agents use - comment where this agent is used
+
 
 ## Git Rules
 Local git only, no pushing required.  
@@ -90,6 +94,14 @@ Only write or update documentation when I ask.
 
 ### `user-share/`
 Only check this when I tell you I placed something there.
+Add to git ignore 
 
 ### `images/`
 Store all images here.
+
+### `prompts/`
+- Add all prompts here
+- All AI related function MUST have a prompt file with the same name as the function
+
+## Agents
+- Multi agents will all use openrouter
