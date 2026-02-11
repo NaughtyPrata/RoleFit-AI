@@ -155,6 +155,45 @@ function sanitizeBboxes(output) {
   return output;
 }
 
+function checkConstraints(output, schema, prefix = "") {
+  const violations = [];
+  const props = schema.properties || {};
+  for (const [key, rule] of Object.entries(props)) {
+    const val = output[key];
+    const path = prefix ? `${prefix}.${key}` : key;
+    if (val === undefined) continue;
+
+    if (typeof val === "string") {
+      if (rule.minLength && val.length < rule.minLength) {
+        violations.push(`${path}: ${val.length} chars, need min ${rule.minLength} (UNDER by ${rule.minLength - val.length})`);
+      }
+      if (rule.maxLength && val.length > rule.maxLength) {
+        violations.push(`${path}: ${val.length} chars, max ${rule.maxLength} (OVER by ${val.length - rule.maxLength})`);
+      }
+    }
+    if (Array.isArray(val)) {
+      if (rule.minItems && val.length < rule.minItems) {
+        violations.push(`${path}: ${val.length} items, need min ${rule.minItems}`);
+      }
+      if (rule.maxItems && val.length > rule.maxItems) {
+        violations.push(`${path}: ${val.length} items, max ${rule.maxItems}`);
+      }
+      if (rule.items?.properties) {
+        val.forEach((item, i) => {
+          if (item.title === "NONE" || item.description === "NONE") return;
+          const nested = checkConstraints(item, rule.items, `${path}[${i}]`);
+          violations.push(...nested);
+        });
+      }
+    }
+    if (typeof val === "object" && !Array.isArray(val) && rule.properties) {
+      const nested = checkConstraints(val, rule, path);
+      violations.push(...nested);
+    }
+  }
+  return violations;
+}
+
 function validateOutput(output, schemaFile) {
   const schema = loadSchema(schemaFile);
   const requiredKeys = schema.required || [];
@@ -169,25 +208,50 @@ function validateOutput(output, schemaFile) {
   return sanitizeBboxes(output);
 }
 
+const MAX_RETRIES = 2;
+
+async function callLLM(agent, prompt, inputData) {
+  if (agent.provider === "openai") {
+    return callOpenAI(agent, prompt, inputData);
+  } else if (agent.provider === "openrouter") {
+    return callOpenRouter(agent, prompt, inputData);
+  }
+  throw new Error(`Unknown provider: ${agent.provider}`);
+}
+
 async function executeAgent(agent, inputData) {
   const startTime = Date.now();
   const prompt = loadPrompt(agent.prompt_file, agent.output_schema);
+  const schema = loadSchema(agent.output_schema);
 
-  let output;
-  if (agent.provider === "openai") {
-    output = await callOpenAI(agent, prompt, inputData);
-  } else if (agent.provider === "openrouter") {
-    output = await callOpenRouter(agent, prompt, inputData);
-  } else {
-    throw new Error(`Unknown provider: ${agent.provider}`);
+  let output = await callLLM(agent, prompt, inputData);
+  let validated = validateOutput(output, agent.output_schema);
+
+  let violations = checkConstraints(validated, schema);
+  let attempt = 0;
+
+  while (violations.length > 0 && attempt < MAX_RETRIES) {
+    attempt++;
+    const report = violations.map((v) => `  FAIL: ${v}`).join("\n");
+    console.warn(`[${agent.id}] Attempt ${attempt} constraint violations:\n${report}`);
+    console.log(`[${agent.id}] Retrying (${attempt}/${MAX_RETRIES})...`);
+
+    const fixPrompt = `${prompt}\n\n<constraint_violations>\nYour previous output had these violations. Fix ALL of them:\n${report}\n\nReturn the full corrected JSON. Do not explain, only output JSON.\n</constraint_violations>`;
+
+    const prevInput = { ...inputData, previous_output: validated };
+    output = await callLLM(agent, fixPrompt, prevInput);
+    validated = validateOutput(output, agent.output_schema);
+    violations = checkConstraints(validated, schema);
   }
 
-  const validated = validateOutput(output, agent.output_schema);
-  const duration = Date.now() - startTime;
+  if (violations.length > 0) {
+    console.warn(`[${agent.id}] Still has violations after ${MAX_RETRIES} retries:\n${violations.map((v) => `  ${v}`).join("\n")}`);
+  } else if (attempt > 0) {
+    console.log(`[${agent.id}] All constraints passed after ${attempt} retry(s)`);
+  }
 
-  console.log(
-    `[${agent.id}] completed in ${duration}ms (model: ${agent.model})`
-  );
+  const duration = Date.now() - startTime;
+  console.log(`[${agent.id}] completed in ${duration}ms (model: ${agent.model})`);
 
   return {
     data: validated,
@@ -196,6 +260,7 @@ async function executeAgent(agent, inputData) {
       model: agent.model,
       provider: agent.provider,
       duration_ms: duration,
+      retries: attempt,
     },
   };
 }

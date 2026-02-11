@@ -11,6 +11,16 @@ document.addEventListener("DOMContentLoaded", () => {
   const jdDrop = document.getElementById("drop-jd");
   const btn = document.getElementById("btn-generate");
   const overlay = document.getElementById("loading-overlay");
+  const genderToggle = document.getElementById("gender-toggle");
+  let selectedGender = "female";
+
+  genderToggle?.addEventListener("click", (e) => {
+    const btn = e.target.closest(".gender-btn");
+    if (!btn) return;
+    genderToggle.querySelectorAll(".gender-btn").forEach((b) => b.classList.remove("gender-btn--active"));
+    btn.classList.add("gender-btn--active");
+    selectedGender = btn.dataset.value;
+  });
 
   function updateButton() {
     btn.disabled = !(cvDrop?.file && jdDrop?.file);
@@ -29,6 +39,7 @@ document.addEventListener("DOMContentLoaded", () => {
     form.append("cv", cvDrop.file);
     form.append("jd", jdDrop.file);
     form.append("instructions", instructions);
+    form.append("gender", selectedGender);
 
     btn.disabled = true;
     btn.textContent = "Processing...";

@@ -15,45 +15,47 @@ function scaleCanvas() {
   canvas.style.transform = `scale(${scale})`;
 }
 
-function exportPdf() {
-  const canvas = document.getElementById("cv-canvas");
+async function exportPdf() {
+  const el = document.getElementById("cv-canvas");
   const toolbar = document.getElementById("toolbar");
+  const btn = document.getElementById("btn-export-pdf");
 
+  btn.disabled = true;
+  btn.textContent = "Exporting...";
   toolbar.style.display = "none";
-  canvas.style.transform = "none";
+  el.style.transform = "none";
 
-  const opt = {
-    margin: 0,
-    filename: "samuel-tan-01-cv.pdf",
-    image: { type: "jpeg", quality: 0.98 },
-    html2canvas: {
+  await new Promise((r) => setTimeout(r, 500));
+
+  try {
+    const canvas = await html2canvas(el, {
       scale: 2,
       useCORS: true,
       allowTaint: true,
       width: CV_WIDTH,
       height: CV_HEIGHT,
-    },
-    jsPDF: {
+      scrollX: 0,
+      scrollY: 0,
+    });
+
+    const imgData = canvas.toDataURL("image/jpeg", 0.98);
+    const { jsPDF } = window.jspdf || {};
+    const pdf = new jsPDF({
       unit: "px",
       format: [CV_WIDTH, CV_HEIGHT],
       orientation: "landscape",
       hotfixes: ["px_scaling"],
-    },
-  };
-
-  html2pdf()
-    .set(opt)
-    .from(canvas)
-    .save()
-    .then(() => {
-      toolbar.style.display = "flex";
-      scaleCanvas();
-    })
-    .catch((err) => {
-      console.error("PDF export failed:", err);
-      toolbar.style.display = "flex";
-      scaleCanvas();
     });
+    pdf.addImage(imgData, "JPEG", 0, 0, CV_WIDTH, CV_HEIGHT);
+    pdf.save(`${window.__cvSlug || "cv-output"}-cv.pdf`);
+  } catch (err) {
+    console.error("PDF export failed:", err);
+  } finally {
+    toolbar.style.display = "flex";
+    btn.disabled = false;
+    btn.textContent = "Export PDF";
+    scaleCanvas();
+  }
 }
 
 window.addEventListener("resize", scaleCanvas);

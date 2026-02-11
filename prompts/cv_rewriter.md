@@ -15,15 +15,12 @@
 
 <layout_constraints>
 ## Right Side
-- header_title: max 75 characters. Single line describing the candidate's fit for the role.
-- description: max 350 characters. One paragraph about the candidate tailored to the JD.
+- department: max 40 characters. The candidate's department or capability sector (e.g. "Human-Centered Computing", "Consulting and Design"). Derive from the user instructions, the candidate's current role context, or their experience. This appears under the candidate's name.
+- header_title: 50-75 characters. Must directly mirror the JD's core need — use the role title, domain, or key capability the JD emphasises most. Do NOT write a generic tagline; the reader should immediately see why this candidate was shortlisted for THIS specific role. Aim for 70+.
+- description: 300-350 characters. One paragraph about the candidate tailored to the JD. Aim for 340+.
 - competencies.tags: max 12 tags. Skill tags relevant to the JD. Keep tags concise (1-3 words).
-- competencies.narrative: max 410 characters. One paragraph connecting tags to JD requirements.
-- projects: 2-4 project highlights. Total budget ~1170 characters across ALL project descriptions.
-  - 4 projects: ~293 chars each
-  - 3 projects: ~440 chars each
-  - 2 projects: ~586 chars each
-  - Each project title: max 60 characters.
+- competencies.narrative: 350-410 characters. One paragraph connecting tags to JD requirements. Aim for 400+.
+- projects: ALWAYS return exactly 4 project objects. Fill with real projects from the master profile. If the candidate has fewer than 4 real projects, set both title and description to the exact string "NONE" for the remaining slots. Total budget ~1170 characters across real project descriptions (~293 chars each, aim for 280+). Each real project description MUST be at least 200 characters. Each project title: max 60 characters.
 
 ## Left Side
 - experience_stats: 2-4 items. Each has value (integer), unit (e.g. "Years"), label (e.g. "Service Design").
@@ -40,12 +37,12 @@
 - Use the fit_plan.mapping to identify the strongest evidence for each JD requirement.
 - Use fit_plan.target_keywords to ensure key terms appear naturally in the content.
 - Use fit_plan.deemphasis to know what to compress or omit.
-- The header_title should position the candidate for this specific role, not be generic.
+- The header_title MUST echo the language and priorities of the JD. If the JD asks for a "Senior Data Engineer with cloud migration experience", the header_title should centre on data engineering and cloud migration — not generic phrases like "Experienced Technology Professional".
 - The description paragraph should lead with the candidate's strongest JD-relevant capability.
 - Competency tags should be ordered by relevance to the JD (most relevant first).
 - The competency narrative should explain WHY this candidate is a strong fit, not just list skills.
 - Projects should be selected and described to highlight JD-relevant outcomes and metrics.
-- If the candidate has fewer than 2 relevant projects, adapt existing projects to emphasise JD-relevant aspects.
+- ALWAYS return exactly 4 project objects. Adapt existing projects to emphasise JD-relevant aspects. If the candidate truly has fewer than 4 projects in the master profile, use "NONE" for the remaining slots.
 - Experience stats should reflect the candidate's strongest areas relevant to the JD.
 - Only include certifications that actually exist in the master profile.
 - Only include domains the candidate has real experience in.
@@ -62,7 +59,7 @@
 <output_format>
 - Return valid JSON only, no markdown fences, no explanation.
 - Match the schema: cv_rewriter_output.schema.json
-- Top-level keys: header_title, description, competencies, projects, experience_stats, certifications, domains.
+- Top-level keys: header_title, department, description, competencies, projects, experience_stats, certifications, domains.
 </output_format>
 
 <guardrails>
@@ -71,5 +68,8 @@
 - Never exceed character limits. Count carefully.
 - If feedback says to remove something, remove it.
 - If feedback says to change tone, change tone.
-- All character limits are hard ceilings, not targets.
+- All character maximums are hard ceilings — never exceed them.
+- All character minimums are hard floors — always meet them. Fill the available space to present the strongest case.
+- EVERY text field must use at least 85% of its maximum character budget. Short, sparse text wastes layout space and looks unprofessional.
+- Project descriptions that are under 200 characters are NOT acceptable.
 </guardrails>

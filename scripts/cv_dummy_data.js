@@ -68,8 +68,34 @@ const dummyConfig = {
   confidential_text: "Confidential \u2014 Property of Temus Pte Ltd \u00A9 2026",
 };
 
-document.addEventListener("DOMContentLoaded", () => {
+async function loadRenderData(variantId) {
+  try {
+    const res = await fetch(`/api/render?variant_id=${variantId}`);
+    const data = await res.json();
+    if (data.ok) return data;
+  } catch (err) {
+    console.error("Failed to load render data:", err);
+  }
+  return null;
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
   const canvas = document.getElementById("cv-canvas");
+  const variantId = new URLSearchParams(window.location.search).get("variant_id");
+
+  if (variantId) {
+    const renderData = await loadRenderData(variantId);
+    if (renderData) {
+      canvas.setData({
+        profile: renderData.profile,
+        rewrite: renderData.rewrite,
+        config: renderData.config,
+      });
+      window.__cvSlug = renderData.slug;
+      return;
+    }
+  }
+
   canvas.setData({
     profile: dummyProfile,
     rewrite: dummyRewrite,

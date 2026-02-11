@@ -17,3 +17,8 @@ img {
 ul, ol {
   list-style: none;
 }
+
+cv-canvas, cv-topbar, cv-portrait, cv-stats, cv-certs, cv-domains,
+cv-description, cv-competencies, cv-projects, cv-footer {
+  display: block;
+}

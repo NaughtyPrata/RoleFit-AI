@@ -3,15 +3,22 @@
   "$id": "cv_rewriter_output.schema.json",
   "title": "CVRewriterOutput",
   "type": "object",
-  "required": ["header_title", "description", "competencies", "projects", "experience_stats"],
+  "required": ["header_title", "department", "description", "competencies", "projects", "experience_stats"],
   "properties": {
     "header_title": {
       "type": "string",
+      "minLength": 50,
       "maxLength": 75,
       "description": "Single-line title describing the candidate's fit for the role"
     },
+    "department": {
+      "type": "string",
+      "maxLength": 40,
+      "description": "The candidate's department or capability sector e.g. Human-Centered Computing, Consulting and Design"
+    },
     "description": {
       "type": "string",
+      "minLength": 300,
       "maxLength": 350,
       "description": "One paragraph describing the candidate tailored to the JD"
     },
@@ -27,6 +34,7 @@
         },
         "narrative": {
           "type": "string",
+          "minLength": 350,
           "maxLength": 410,
           "description": "One paragraph connecting the tags to JD requirements"
         }
@@ -35,9 +43,9 @@
     },
     "projects": {
       "type": "array",
-      "minItems": 2,
+      "minItems": 4,
       "maxItems": 4,
-      "description": "Total budget ~1170 chars across all project descriptions. 4 projects: 293 chars each. 3 projects: 440 each. 2 projects: 586 each.",
+      "description": "ALWAYS return exactly 4 project objects. Use real projects from the master profile. If fewer than 4 real projects exist, set title and description to 'NONE' for the remaining slots. Total budget ~1170 chars across the real project descriptions (~293 chars each).",
       "items": {
         "type": "object",
         "required": ["title", "description"],
@@ -48,7 +56,8 @@
           },
           "description": {
             "type": "string",
-            "description": "Length depends on project count. See parent array description."
+            "minLength": 200,
+            "description": "Length depends on project count. See parent array description. Must be at least 200 chars."
           }
         },
         "additionalProperties": false

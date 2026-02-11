@@ -8,7 +8,7 @@ import fs from "fs";
 import { fileURLToPath } from "url";
 import { runExtractionPipeline, runTailoringPipeline, runRewritePipeline } from "../orchestrator/pipeline.js";
 import { extractJdText } from "../orchestrator/jd_extractor.js";
-import { getLatestVariant, getVariant } from "../db/index.js";
+import { getLatestVariant, getVariant, getMasterProfile } from "../db/index.js";
 
 let currentJob = null;
 
@@ -76,8 +76,10 @@ app.post(
     const cvFile = req.files?.cv?.[0];
     const jdFile = req.files?.jd?.[0];
     const instructions = req.body?.instructions || "";
+    const gender = req.body?.gender || "female";
 
     saveTextFile("instructions.txt", instructions);
+    saveTextFile("gender.txt", gender);
     clearFeedback();
 
     if (!cvFile || !jdFile) {
@@ -99,7 +101,9 @@ app.post(
         const tailoring = await runTailoringPipeline(extraction.master_profile_id, jdText);
 
         currentJob.step = "rewriting";
-        await runRewritePipeline(tailoring.variant_id, instructions, "");
+        const genderInstruction = gender === "male" ? "The candidate is male. Use he/him pronouns." : "The candidate is female. Use she/her pronouns.";
+        const fullInstructions = `${genderInstruction}\n${instructions}`.trim();
+        await runRewritePipeline(tailoring.variant_id, fullInstructions, "");
 
         currentJob = { status: "complete", step: null, variant_id: tailoring.variant_id, error: null };
         console.log(`[pipeline] Full pipeline complete. Variant: ${tailoring.variant_id}`);
@@ -124,7 +128,14 @@ app.post("/api/regenerate", async (req, res) => {
     const instructions = fs.existsSync(path.join(UPLOAD_ROOT, "instructions.txt"))
       ? fs.readFileSync(path.join(UPLOAD_ROOT, "instructions.txt"), "utf-8")
       : "";
-    const result = await runRewritePipeline(variantId, instructions, feedback);
+    const gender = fs.existsSync(path.join(UPLOAD_ROOT, "gender.txt"))
+      ? fs.readFileSync(path.join(UPLOAD_ROOT, "gender.txt"), "utf-8").trim()
+      : "female";
+    const genderInstruction = gender === "male" ? "The candidate is male. Use he/him pronouns." : "The candidate is female. Use she/her pronouns.";
+    const minReminder = "IMPORTANT: Return exactly 4 project objects. Use NONE for empty slots. Every text field must use 85%+ of its max character budget. Real project descriptions must be at least 200 characters each.";
+    const fullInstructions = `${genderInstruction}\n${minReminder}\n${instructions}`.trim();
+    const fullFeedback = feedback ? `${minReminder}\n\nUser feedback: ${feedback}` : "";
+    const result = await runRewritePipeline(variantId, fullInstructions, fullFeedback);
     res.json({ ok: true, variant_json: result.variant_json, variant_id: variantId });
   } catch (err) {
     console.error("[regenerate] Error:", err);
@@ -156,6 +167,61 @@ app.get("/api/result", (req, res) => {
     return res.status(404).json({ ok: false, error: "Variant not found" });
   }
   res.json({ ok: true, variant_id: variant.id, variant_json: variant.variant_json });
+});
+
+app.get("/api/render", (req, res) => {
+  const { variant_id } = req.query;
+  if (!variant_id) {
+    return res.status(400).json({ ok: false, error: "variant_id is required" });
+  }
+  const variant = getVariant(variant_id);
+  if (!variant) {
+    return res.status(404).json({ ok: false, error: "Variant not found" });
+  }
+  const mp = getMasterProfile(variant.master_profile_id);
+  if (!mp) {
+    return res.status(404).json({ ok: false, error: "Master profile not found" });
+  }
+
+  const portraitRelative = mp.portrait_path
+    ? "/" + path.relative(ROOT, mp.portrait_path)
+    : "/portraits/default.jpg";
+
+  const profile = {
+    name: mp.profile_json.candidate?.full_name || "Unknown",
+    department: variant.variant_json.department
+      || mp.profile_json.candidate?.primary_title
+      || "Consulting",
+    portrait_url: portraitRelative,
+  };
+
+  const config = {
+    logo_url: "/images/branding/temus_logo_reversed.svg",
+    confidential_text: "Confidential \u2014 Property of Temus Pte Ltd \u00A9 2026",
+  };
+
+  const TAG_CATEGORIES = ["design", "research", "delivery", "engineering", "tools"];
+  const rewrite = { ...variant.variant_json };
+  if (rewrite.competencies?.tags) {
+    rewrite.competencies.tags = rewrite.competencies.tags.map((t, i) =>
+      typeof t === "string"
+        ? { label: t, category: TAG_CATEGORIES[i % TAG_CATEGORIES.length] }
+        : t
+    );
+  }
+  if (rewrite.projects) {
+    rewrite.projects = rewrite.projects.filter(
+      (p) => p.title !== "NONE" && p.description !== "NONE"
+    );
+  }
+
+  res.json({
+    ok: true,
+    profile,
+    rewrite,
+    config,
+    slug: mp.slug,
+  });
 });
 
 app.use((err, req, res, _next) => {

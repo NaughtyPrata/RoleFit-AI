@@ -127,6 +127,55 @@
   animation: shake 0.4s ease-in-out;
 }
 
+.gender-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.gender-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--app-primary);
+}
+
+.gender-toggle {
+  display: flex;
+  gap: 0;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.gender-btn {
+  font-family: var(--app-font);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 8px 18px;
+  border: none;
+  background: var(--app-surface);
+  color: var(--app-text-muted);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.gender-btn + .gender-btn {
+  border-left: 1px solid var(--app-border);
+}
+
+.gender-btn:hover {
+  background: #f7f9fc;
+}
+
+.gender-btn--active {
+  background: var(--app-primary);
+  color: #ffffff;
+}
+
+.gender-btn--active:hover {
+  background: var(--app-primary);
+}
+
 .instructions-section {
   display: flex;
   flex-direction: column;
