@@ -4,8 +4,8 @@ agents:
     name: Slide Transcriber
     version: 0.1.0
     enabled: true
-    provider: openai
-    model: gpt-4o-mini
+    provider: openrouter
+    model: google/gemini-2.5-flash
     description: Transcribe slide images into structured JSON blocks. No rewriting.
     tags: [extraction, vision]
     prompt_file: prompts/slide_transcriber.md

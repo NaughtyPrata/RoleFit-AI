@@ -80,7 +80,20 @@ async function callOpenRouter(agent, prompt, inputData) {
         model: agent.model,
         messages: [
           { role: "system", content: prompt },
-          { role: "user", content: JSON.stringify(inputData) },
+          inputData.image_base64
+            ? {
+                role: "user",
+                content: [
+                  { type: "text", text: `Slide number: ${inputData.slide_number}` },
+                  {
+                    type: "image_url",
+                    image_url: {
+                      url: `data:image/jpeg;base64,${inputData.image_base64}`,
+                    },
+                  },
+                ],
+              }
+            : { role: "user", content: JSON.stringify(inputData) },
         ],
         temperature: agent.params.temperature,
         max_tokens: agent.params.max_tokens,
