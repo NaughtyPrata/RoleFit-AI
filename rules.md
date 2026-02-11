@@ -1,52 +1,95 @@
-You are on a Mac system
-I have brew installed. If you cant brew install, user will do it for you
+# Project Rules and Prompt Instructions
 
-Must use:
-- Vanilla JS
-- Vanilla CSS
-- External CSS
-- External JS if possible, internal if necessary    
-- use CDN: tailwind, font, free icon set
-- Vite
+## System
+You are working on a Mac.  
+Homebrew is installed. If you need a brew install, tell me the exact command and I will run it.
 
+## Core Stack Required
+Use Vanilla JavaScript only.  
+Use Vanilla CSS only.  
+Use Vite.  
+Use Web Components with Light DOM.  
+Use CDN for Tailwind, fonts, and a free icon set.  
+Prefer external JS and external CSS. Use internal only if absolutely necessary.
 
-Banned:
-- React and other heavy framework
-- Inlined CSS
-- !important
-- Hard coded API keys (immediately remove once detected)
+## Banned
+No React or other heavy frameworks.  
+No inline CSS.  
+No internal CSS inside HTML.  
+No `!important`.  
+No hard coded API keys. If detected, remove immediately and move to `.env`.
 
+## HTML Rules
+Every HTML file must include a top comment stating:  
+No inline or internal CSS styles are allowed.
 
-For CSS:
- - save in styles/
- - code i atomic structure
- - use design tokens in tokens.css
- - separate styles but arrange all styles in proper hirarchy in styles/main.css via import
-- Must use reset.css
+## CSS Rules and Structure
+All CSS files go into `styles/`.  
+Must include `styles/reset.css`.  
+Use design tokens in `styles/tokens.css`.  
+Use atomic structure:
+- Atoms: primitive styles like colors, spacing, typography, borders
+- Molecules: small UI patterns like button, input, form row
+- Organisms: full Web Components
 
+Use `styles/main.css` as the entry point and import files in correct hierarchy.
 
-node server
-- Create / maintain the startup.sh
-- startup.sh should be in the root directory
-- startup.sh should be executable
-- will include a aggressive port killer that will kill all processes on the port before starting the server
-- Include icons to show whats runinning
+## Web Components Rules
+Store all Web Components in `web-components/`.  
+Use Light DOM only.  
+Each component should have clear JSDoc style comments explaining usage and dependencies.
 
+## JavaScript Rules
+Use ECMAScript modules.  
+Use `"use strict"`.  
+Code in strict functional programming style:
+- No shared mutable state
+- No in place mutation of objects or arrays
+- Prefer pure functions
+- Side effects only in clearly named edge modules, for example `apiClient.js`, `domEvents.js`
 
-.env
-- put the port well use inside if its not there (use a very odd port number so it does not conflict with a mac)
-- add any given api keys here never hard code
-- add to git ignore immediately once .env is created
+Comment complex functions clearly with dependencies and usage.
 
-git
-- use prefix: FIX:, FEAT:, REVERT: etc on commit messages
-- local git only, no need to push
-- git ignore unecessary files like modules etc everytime you add one automatically
-- check if the git ignore is updated BEFORE committing
+## Node and Startup
+Create and maintain `startup.sh` in the project root.  
+`startup.sh` must be executable.  
+`startup.sh` must aggressively free the port before starting the server.  
+`startup.sh` should print clear status messages with icons showing what is running.
 
+## Environment Variables
+Use `.env` for port and any API keys.  
+If `PORT` is not present, add it using an uncommon port number to avoid conflicts on Mac.  
+Add `.env` to `.gitignore` immediately once created.
 
-Tasklist:
-- Use this for long processes so you dont forget, like if youre breaking phases
-- use check boxes to mark off tasks as you complete them
-- After you completed any coding process ALWAYS check the tasklist to tick off what you have completed and suggest what's the best task to code next
+## Git Rules
+Local git only, no pushing required.  
+Commit message prefixes required: `FEAT:`, `FIX:`, `REVERT:`, `CHORE:`, `DOCS:`.  
+Keep `.gitignore` updated whenever new generated folders appear.  
+Before committing, verify `.gitignore` is up to date.
 
+## Project Directories
+
+### `to-do/`
+Store all task lists here as markdown.  
+Use checkboxes.  
+For long work, create a task list and tick items as they are completed.  
+After any coding session, update the task list and recommend the next best task.
+
+### `test/`
+Put any throwaway scripts or experiments here.  
+Name files: `test_[purpose]_[reusable-or-not].[ext]`  
+Add `test/` to `.gitignore`.
+
+### `architecture/`
+Store architecture plans and diagrams here in markdown.  
+Use Mermaid diagrams inside these files when needed.
+
+### `readme/`
+Store README files here.  
+Only write or update documentation when I ask.
+
+### `user-share/`
+Only check this when I tell you I placed something there.
+
+### `images/`
+Store all images here.
