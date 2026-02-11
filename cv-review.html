@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Review — CV Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles/review.css" />
+</head>
+<body>
+
+  <nav class="nav">
+    <a href="/" class="nav-back" title="Back">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </a>
+    <img src="/images/branding/temus_logo_normal.svg" alt="Temus" class="nav-logo" />
+    <span class="nav-title">CV Generator</span>
+    <span class="nav-step">Review &amp; Refine</span>
+  </nav>
+
+  <div class="review-scores">
+    <review-score-card score="82" label="Relevance" model="GPT-4o" focus="JD keyword alignment, skills match, domain fit"></review-score-card>
+    <review-score-card score="76" label="Narrative" model="Claude Opus" focus="Coherence, tone, clarity, persuasiveness"></review-score-card>
+    <review-score-card score="91" label="Accuracy" model="Gemini 2.5" focus="Factual consistency, no hallucination, evidence grounding"></review-score-card>
+  </div>
+
+  <main class="review-body">
+    <review-content id="review-content"></review-content>
+    <review-feedback></review-feedback>
+  </main>
+
+  <footer class="review-footer">
+    <span>Temus Human-Centered Computing @ 2026</span>
+  </footer>
+
+  <script type="module" src="/scripts/cv_review.js"></script>
+</body>
+</html>

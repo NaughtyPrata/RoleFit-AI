@@ -4,25 +4,89 @@
   <!-- No inline or internal CSS styles are allowed. -->
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CV Generator</title>
+  <title>CV Generator — Temus</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles/main.css" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles/landing.css" />
 </head>
 <body>
 
-  <div class="cv-viewport-wrapper" id="viewport-wrapper">
-    <cv-canvas id="cv-canvas"></cv-canvas>
-  </div>
+  <!-- NAV -->
+  <nav class="nav">
+    <div class="nav-back-placeholder"></div>
+    <img src="/images/branding/temus_logo_normal.svg" alt="Temus" class="nav-logo" />
+    <span class="nav-title">CV Generator</span>
+  </nav>
 
-  <div class="cv-toolbar" id="toolbar">
-    <button id="btn-export-pdf">Export PDF</button>
-  </div>
+  <!-- HERO -->
+  <main class="main">
+    <div class="hero">
+      <h1 class="hero-title">Generate tailored CVs in seconds</h1>
+      <p class="hero-subtitle">Drop your consultant's CV and the job description below. Add any special instructions for the AI composer, then hit generate.</p>
+    </div>
 
-  <script type="module" src="/scripts/cv_viewport.js"></script>
-  <script type="module" src="/scripts/cv_dummy_data.js"></script>
+    <!-- UPLOAD SECTION -->
+    <div class="upload-row">
+
+      <!-- CV DROP -->
+      <div class="drop-zone" id="drop-cv">
+        <div class="drop-zone-icon">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="12" y1="18" x2="12" y2="12"/>
+            <line x1="9" y1="15" x2="12" y2="12"/>
+            <line x1="15" y1="15" x2="12" y2="12"/>
+          </svg>
+        </div>
+        <div class="drop-zone-label">Employee CV</div>
+        <div class="drop-zone-hint">Drop .pptx file here or click to browse</div>
+        <div class="drop-zone-file" id="cv-filename"></div>
+        <input type="file" id="input-cv" accept=".pptx" hidden />
+      </div>
+
+      <!-- JD DROP -->
+      <div class="drop-zone" id="drop-jd">
+        <div class="drop-zone-icon">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+            <polyline points="10 9 9 9 8 9"/>
+          </svg>
+        </div>
+        <div class="drop-zone-label">Job Description</div>
+        <div class="drop-zone-hint">Drop .pdf file here or click to browse</div>
+        <div class="drop-zone-file" id="jd-filename"></div>
+        <input type="file" id="input-jd" accept=".pdf" hidden />
+      </div>
+
+    </div>
+
+    <!-- INSTRUCTIONS -->
+    <div class="instructions-section">
+      <label class="instructions-label" for="instructions">Special Instructions</label>
+      <textarea
+        class="instructions-input"
+        id="instructions"
+        rows="4"
+        placeholder="e.g. Emphasise healthcare domain experience. Highlight Figma expertise. Keep tone formal."
+      ></textarea>
+    </div>
+
+    <!-- GENERATE BUTTON -->
+    <div class="actions">
+      <button class="btn-generate" id="btn-generate" disabled>Generate CV</button>
+    </div>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="landing-footer">
+    <span>Temus Human-Centered Computing @ 2026</span>
+  </footer>
 
 </body>
 </html>

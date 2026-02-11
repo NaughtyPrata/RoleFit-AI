@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- No inline or internal CSS styles are allowed. -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CV Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles/main.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+
+  <div class="cv-viewport-wrapper" id="viewport-wrapper">
+    <cv-canvas id="cv-canvas"></cv-canvas>
+  </div>
+
+  <div class="cv-toolbar" id="toolbar">
+    <button id="btn-export-pdf">Export PDF</button>
+  </div>
+
+  <script type="module" src="/scripts/cv_viewport.js"></script>
+  <script type="module" src="/scripts/cv_dummy_data.js"></script>
+
+</body>
+</html>
