@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fit_plan.schema.json",
+  "title": "FitPlan",
+  "type": "object",
+  "required": ["target_keywords", "mapping", "deemphasis", "risks"],
+  "properties": {
+    "target_keywords": { "type": "array", "items": { "type": "string" } },
+    "mapping": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["jd_item", "evidence"],
+        "properties": {
+          "jd_item": { "type": "string" },
+          "evidence": { 
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["slide_number"],
+              "properties": {
+                "slide_number": { "type": "integer", "minimum": 1 },
+                "block_id": { "type": "string" },
+                "quote": { "type": "string" },
+                "confidence": { "type": "string", "enum": ["high", "med", "low"] }
+              }
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "deemphasis": {
+      "type": "array",
+      "description": "Things to compress or move lower, never delete facts",
+      "items": { "type": "string" }
+    },
+    "risks": {
+      "type": "array",
+      "description": "Gaps or weak evidence that must be reviewed",
+      "items": { "type": "string" }
+    }
+  },
+  "additionalProperties": false
+}

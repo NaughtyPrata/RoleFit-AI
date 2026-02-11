@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "jd_parse.schema.json",
+  "title": "JDParse",
+  "type": "object",
+  "required": ["role_title", "responsibilities", "required", "good_to_have", "signals", "keywords"],
+  "properties": {
+    "role_title": { "type": "string" },
+    "responsibilities": { "type": "array", "items": { "type": "string" } },
+    "required": { "type": "array", "items": { "type": "string" } },
+    "good_to_have": { "type": "array", "items": { "type": "string" } },
+    "signals": {
+      "type": "object",
+      "required": ["seniority", "delivery_mode", "domain"],
+      "properties": {
+        "seniority": { "type": "string", "enum": ["junior", "mid", "senior", "lead", "unknown"] },
+        "delivery_mode": { "type": "array", "items": { "type": "string", "enum": ["agile", "waterfall", "unknown"] } },
+        "domain": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "keywords": {
+      "type": "object",
+      "required": ["tools", "methods", "concepts", "documentation", "accessibility"],
+      "properties": {
+        "tools": { "type": "array", "items": { "type": "string" } },
+        "methods": { "type": "array", "items": { "type": "string" } },
+        "concepts": { "type": "array", "items": { "type": "string" } },
+        "documentation": { "type": "array", "items": { "type": "string" } },
+        "accessibility": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

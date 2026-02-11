@@ -1,0 +1,38 @@
+version: 1
+agents:
+  - id: slide_transcriber
+    name: Slide Transcriber
+    version: 0.1.0
+    enabled: true
+    provider: openai
+    model: gpt-4o-mini
+    description: Transcribe slide images into structured JSON blocks. No rewriting.
+    tags: [extraction, vision]
+    prompt_file: prompts/slide_transcriber.md
+    output_schema: schemas/slide_transcriber_output.schema.json
+    params:
+      temperature: 0
+      max_tokens: 4000
+    guardrails:
+      - transcribe_only
+      - no_invented_facts
+      - mark_low_confidence_when_unsure
+
+  - id: profile_builder
+    name: Profile Builder
+    version: 0.1.0
+    enabled: true
+    provider: openrouter
+    model: meta-llama/llama-3.3-70b-instruct
+    description: Combine all slide transcriptions into one canonical master profile.
+    tags: [extraction, synthesis]
+    prompt_file: prompts/profile_builder.md
+    output_schema: schemas/master_profile.schema.json
+    params:
+      temperature: 0
+      max_tokens: 16000
+      hardware_provider: groq
+    guardrails:
+      - output_json_only
+      - no_invented_facts
+      - preserve_evidence_links

@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "slide_transcriber_output.schema.json",
+  "title": "SlideTranscriberOutput",
+  "type": "object",
+  "required": ["slide_number", "blocks", "notes"],
+  "properties": {
+    "slide_number": { "type": "integer", "minimum": 1 },
+    "blocks": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/block" }
+    },
+    "notes": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/note" }
+    }
+  },
+  "$defs": {
+    "block": {
+      "type": "object",
+      "required": ["type", "text", "confidence"],
+      "properties": {
+        "id": { "type": "string", "description": "Unique id within the slide, eg s3_b07" },
+        "type": {
+          "type": "string",
+          "enum": [
+            "name",
+            "title",
+            "heading",
+            "summary",
+            "role",
+            "company",
+            "dates",
+            "bullet",
+            "skills",
+            "tools",
+            "education",
+            "cert",
+            "project",
+            "other"
+          ]
+        },
+        "text": { "type": "string", "minLength": 1 },
+        "confidence": { "type": "string", "enum": ["high", "med", "low"] },
+        "bbox": {
+          "type": "object",
+          "description": "Normalized coords 0.0 to 1.0",
+          "required": ["x", "y", "w", "h"],
+          "properties": {
+            "x": { "type": "number", "minimum": 0, "maximum": 1 },
+            "y": { "type": "number", "minimum": 0, "maximum": 1 },
+            "w": { "type": "number", "minimum": 0, "maximum": 1 },
+            "h": { "type": "number", "minimum": 0, "maximum": 1 }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "note": {
+      "type": "object",
+      "required": ["issue", "detail"],
+      "properties": {
+        "issue": {
+          "type": "string",
+          "enum": ["unclear", "cutoff", "tiny_text", "table_layout", "overlap", "image_artifact"]
+        },
+        "detail": { "type": "string" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,190 @@
+"use strict";
+
+import { readFileSync } from "fs";
+import { resolve } from "path";
+import OpenAI from "openai";
+import axios from "axios";
+import dotenv from "dotenv";
+
+dotenv.config();
+
+// Agent: agent_executor
+// Called from: orchestrator/pipeline.js
+const openaiClient = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+
+const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
+
+function loadPrompt(promptFile, schemaFile) {
+  const fullPath = resolve(promptFile);
+  let prompt = readFileSync(fullPath, "utf-8");
+
+  if (schemaFile) {
+    const schema = readFileSync(resolve(schemaFile), "utf-8");
+    prompt += `\n\n<json_schema>\n${schema}\n</json_schema>\n\nYou MUST return valid JSON matching the schema above. No markdown, no explanation, only the JSON object.`;
+  }
+
+  return prompt;
+}
+
+function loadSchema(schemaFile) {
+  const fullPath = resolve(schemaFile);
+  return JSON.parse(readFileSync(fullPath, "utf-8"));
+}
+
+async function callOpenAI(agent, prompt, inputData) {
+  // Agent: slide_transcriber | Model: gpt-4o-mini | Called from: agent_executor.js
+  const messages = [{ role: "system", content: prompt }];
+
+  if (inputData.image_base64) {
+    messages.push({
+      role: "user",
+      content: [
+        {
+          type: "text",
+          text: `Slide number: ${inputData.slide_number}`,
+        },
+        {
+          type: "image_url",
+          image_url: {
+            url: `data:image/jpeg;base64,${inputData.image_base64}`,
+            detail: "high",
+          },
+        },
+      ],
+    });
+  } else {
+    messages.push({
+      role: "user",
+      content: JSON.stringify(inputData),
+    });
+  }
+
+  const response = await openaiClient.chat.completions.create({
+    model: agent.model,
+    messages,
+    temperature: agent.params.temperature,
+    max_tokens: agent.params.max_tokens,
+    response_format: { type: "json_object" },
+  });
+
+  return JSON.parse(response.choices[0].message.content);
+}
+
+async function callOpenRouter(agent, prompt, inputData) {
+  // Agent: profile_builder | Model: anthropic/claude-sonnet-4-20250514 | Called from: agent_executor.js
+  let response;
+  try {
+    response = await axios.post(
+      `${OPENROUTER_BASE_URL}/chat/completions`,
+      {
+        model: agent.model,
+        messages: [
+          { role: "system", content: prompt },
+          { role: "user", content: JSON.stringify(inputData) },
+        ],
+        temperature: agent.params.temperature,
+        max_tokens: agent.params.max_tokens,
+        ...(agent.params.hardware_provider && { provider: { order: [agent.params.hardware_provider] } }),
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+          "Content-Type": "application/json",
+          "HTTP-Referer": "http://localhost:5678",
+          "X-Title": "CV Generator",
+        },
+      }
+    );
+  } catch (err) {
+    const detail = err.response?.data || err.message;
+    console.error(`[OpenRouter] ${agent.id} error:`, JSON.stringify(detail, null, 2));
+    throw new Error(`OpenRouter call failed for ${agent.id}: ${JSON.stringify(detail)}`);
+  }
+
+  const content = response.data.choices[0].message.content;
+  console.log(`[OpenRouter] ${agent.id} raw response length: ${content.length}`);
+  const jsonMatch = content.match(/\{[\s\S]*\}/);
+  if (!jsonMatch) {
+    console.error(`[OpenRouter] ${agent.id} raw response:`, content.substring(0, 500));
+    throw new Error("OpenRouter response did not contain valid JSON");
+  }
+  try {
+    return JSON.parse(jsonMatch[0]);
+  } catch (parseErr) {
+    console.error(`[OpenRouter] ${agent.id} JSON parse failed. First 500 chars:`, jsonMatch[0].substring(0, 500));
+    throw parseErr;
+  }
+}
+
+function clampBbox(bbox) {
+  if (!bbox) return bbox;
+  return {
+    x: Math.min(1, Math.max(0, bbox.x)),
+    y: Math.min(1, Math.max(0, bbox.y)),
+    w: Math.min(1, Math.max(0, bbox.w)),
+    h: Math.min(1, Math.max(0, bbox.h)),
+  };
+}
+
+function sanitizeBboxes(output) {
+  if (Array.isArray(output.blocks)) {
+    output.blocks = output.blocks.map((block) => ({
+      ...block,
+      bbox: clampBbox(block.bbox),
+    }));
+  }
+  if (Array.isArray(output.evidence_index)) {
+    output.evidence_index = output.evidence_index.map((anchor) => ({
+      ...anchor,
+      bbox: clampBbox(anchor.bbox),
+    }));
+  }
+  return output;
+}
+
+function validateOutput(output, schemaFile) {
+  const schema = loadSchema(schemaFile);
+  const requiredKeys = schema.required || [];
+  const missing = requiredKeys.filter((k) => !(k in output));
+
+  if (missing.length > 0) {
+    throw new Error(
+      `Schema validation failed for ${schemaFile}: missing keys: ${missing.join(", ")}`
+    );
+  }
+
+  return sanitizeBboxes(output);
+}
+
+async function executeAgent(agent, inputData) {
+  const startTime = Date.now();
+  const prompt = loadPrompt(agent.prompt_file, agent.output_schema);
+
+  let output;
+  if (agent.provider === "openai") {
+    output = await callOpenAI(agent, prompt, inputData);
+  } else if (agent.provider === "openrouter") {
+    output = await callOpenRouter(agent, prompt, inputData);
+  } else {
+    throw new Error(`Unknown provider: ${agent.provider}`);
+  }
+
+  const validated = validateOutput(output, agent.output_schema);
+  const duration = Date.now() - startTime;
+
+  console.log(
+    `[${agent.id}] completed in ${duration}ms (model: ${agent.model})`
+  );
+
+  return {
+    data: validated,
+    meta: {
+      agent_id: agent.id,
+      model: agent.model,
+      provider: agent.provider,
+      duration_ms: duration,
+    },
+  };
+}
+
+export { executeAgent, loadPrompt, loadSchema, validateOutput };

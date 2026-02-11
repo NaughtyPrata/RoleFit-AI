@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""
+PPTX to Images Converter
+Converts PPTX files to individual slide images via PDF intermediate format.
+
+Requirements:
+- LibreOffice installed (brew install libreoffice)
+- Poppler installed (brew install poppler)
+- Python packages: pdf2image, Pillow
+
+Usage:
+    python scripts/convert_pptx_to_images.py <pptx_file_path> <output_dir>
+"""
+
+import os
+import sys
+import shutil
+import subprocess
+from pathlib import Path
+from pdf2image import convert_from_path
+import tempfile
+
+
+def convert_pptx_to_pdf(pptx_path, output_dir):
+    """
+    Convert PPTX to PDF using LibreOffice headless mode.
+    
+    Args:
+        pptx_path: Path to input PPTX file
+        output_dir: Directory to save PDF
+        
+    Returns:
+        Path to generated PDF file or None if failed
+    """
+    pptx_path = Path(pptx_path)
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    
+    print(f"Converting PPTX to PDF: {pptx_path.name}")
+    
+    try:
+        # Run LibreOffice in headless mode
+        result = subprocess.run(
+            [
+                'soffice',
+                '--headless',
+                '--convert-to', 'pdf',
+                '--outdir', str(output_dir),
+                str(pptx_path)
+            ],
+            capture_output=True,
+            text=True,
+            timeout=30
+        )
+        
+        if result.returncode != 0:
+            print(f"Error converting PPTX to PDF: {result.stderr}")
+            return None
+            
+        # Construct expected PDF path
+        pdf_path = output_dir / f"{pptx_path.stem}.pdf"
+        
+        if not pdf_path.exists():
+            print(f"PDF file not created: {pdf_path}")
+            return None
+            
+        print(f"  ✓ PDF created: {pdf_path.name}")
+        return pdf_path
+        
+    except subprocess.TimeoutExpired:
+        print("Error: LibreOffice conversion timed out (30s)")
+        return None
+    except FileNotFoundError:
+        print("Error: LibreOffice not found. Install with: brew install libreoffice")
+        return None
+    except Exception as e:
+        print(f"Error during PPTX conversion: {e}")
+        return None
+
+
+def convert_pdf_to_images(pdf_path, output_dir, dpi=150, quality=85):
+    """
+    Convert PDF pages to individual JPEG images.
+    
+    Args:
+        pdf_path: Path to input PDF file
+        output_dir: Directory to save images
+        dpi: Resolution for image conversion (default 150)
+        quality: JPEG quality 1-100 (default 85)
+        
+    Returns:
+        List of created image paths
+    """
+    pdf_path = Path(pdf_path)
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    
+    print(f"Converting PDF to images: {pdf_path.name}")
+    
+    try:
+        # Convert PDF to images
+        images = convert_from_path(pdf_path, dpi=dpi)
+        
+        image_paths = []
+        
+        for i, image in enumerate(images, 1):
+            # Create output filename
+            output_filename = f"slide_{i:03d}.jpg"
+            output_path = output_dir / output_filename
+            
+            # Convert to RGB if needed (required for JPEG)
+            if image.mode != 'RGB':
+                image = image.convert('RGB')
+                
+            # Save with compression
+            image.save(output_path, "JPEG", quality=quality, optimize=True)
+            image_paths.append(output_path)
+            print(f"  ✓ Saved: {output_filename}")
+            
+        print(f"Converted {len(image_paths)} slides")
+        return image_paths
+        
+    except Exception as e:
+        print(f"Error converting PDF to images: {e}")
+        print("Make sure poppler is installed: brew install poppler")
+        return []
+
+
+def convert_pptx_to_images(pptx_path, output_dir, job_id=None, cleanup_pdf=True):
+    """
+    Full pipeline: PPTX → PDF → Images
+    
+    Args:
+        pptx_path: Path to input PPTX file
+        output_dir: Base directory for output
+        job_id: Optional job ID (defaults to PPTX filename)
+        cleanup_pdf: Whether to delete intermediate PDF (default True)
+        
+    Returns:
+        Dictionary with status and image paths
+    """
+    pptx_path = Path(pptx_path)
+    
+    if not pptx_path.exists():
+        return {
+            'success': False,
+            'error': f"PPTX file not found: {pptx_path}"
+        }
+    
+    # Use job_id or filename as identifier
+    if job_id is None:
+        job_id = pptx_path.stem
+    
+    # Create temp directory for PDF
+    temp_dir = Path(tempfile.gettempdir()) / 'cv_generator_pdf'
+    temp_dir.mkdir(parents=True, exist_ok=True)
+    
+    # Create output directory for images
+    images_dir = Path(output_dir) / job_id
+    images_dir.mkdir(parents=True, exist_ok=True)
+    
+    # Step 1: PPTX → PDF
+    pdf_path = convert_pptx_to_pdf(pptx_path, temp_dir)
+    
+    if pdf_path is None:
+        return {
+            'success': False,
+            'error': 'Failed to convert PPTX to PDF'
+        }
+    
+    # Step 2: PDF → Images
+    image_paths = convert_pdf_to_images(pdf_path, images_dir)
+    
+    # Cleanup intermediate PDF if requested
+    if cleanup_pdf and pdf_path.exists():
+        pdf_path.unlink()
+        print(f"  ✓ Cleaned up temporary PDF")
+    
+    if not image_paths:
+        return {
+            'success': False,
+            'error': 'Failed to convert PDF to images'
+        }
+    
+    return {
+        'success': True,
+        'job_id': job_id,
+        'slide_count': len(image_paths),
+        'image_paths': [str(p) for p in image_paths],
+        'output_dir': str(images_dir)
+    }
+
+
+def main():
+    if len(sys.argv) < 3:
+        print("Usage: python convert_pptx_to_images.py <pptx_file> <output_dir>")
+        sys.exit(1)
+    
+    pptx_file = sys.argv[1]
+    output_dir = sys.argv[2]
+    
+    result = convert_pptx_to_images(pptx_file, output_dir)
+    
+    if result['success']:
+        print(f"\n✅ Success!")
+        print(f"Job ID: {result['job_id']}")
+        print(f"Slides: {result['slide_count']}")
+        print(f"Output: {result['output_dir']}")
+    else:
+        print(f"\n❌ Error: {result['error']}")
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
