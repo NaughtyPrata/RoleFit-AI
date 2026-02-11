@@ -2,7 +2,7 @@
 
 import { readdirSync } from "fs";
 import { resolve, join } from "path";
-import { runExtractionPipeline } from "../orchestrator/pipeline.js";
+import { runExtractionPipeline, runTailoringPipeline } from "../orchestrator/pipeline.js";
 import { extractJdText } from "../orchestrator/jd_extractor.js";
 import { closeDb } from "../db/index.js";
 
@@ -34,36 +34,45 @@ async function main() {
     process.exit(1);
   }
 
-  console.log(`\nCV Generator - Extraction Pipeline`);
+  console.log(`\nCV Generator - Full Pipeline`);
   console.log(`CV:  ${pptxPath}`);
   console.log(`JD:  ${jdPath || "(none found)"}\n`);
 
+  const startTime = Date.now();
+
   try {
-    const tasks = [runExtractionPipeline(pptxPath)];
+    const jdTextPromise = jdPath ? extractJdText(jdPath) : Promise.resolve(null);
 
-    if (jdPath) {
-      tasks.push(
-        extractJdText(jdPath).then((text) => {
-          console.log(`\n--- JD Text Preview (first 300 chars) ---`);
-          console.log(text.substring(0, 300));
-          console.log(`--- (${text.length} total chars) ---\n`);
-          return { jd_text: text, jd_file: jdPath };
-        })
-      );
-    }
+    const [cvResult, jdText] = await Promise.all([
+      runExtractionPipeline(pptxPath),
+      jdTextPromise,
+    ]);
 
-    const results = await Promise.all(tasks);
-
-    const cvResult = results[0];
-    const jdResult = results[1] || null;
-
-    console.log(`\n=== Results ===`);
+    console.log(`\n--- Extraction Results ---`);
     console.log(`CV Profile ID: ${cvResult.master_profile_id}`);
     console.log(`Candidate:     ${cvResult.candidate_name}`);
     console.log(`Slides:        ${cvResult.slide_count}`);
-    if (jdResult) {
-      console.log(`JD extracted:  ${jdResult.jd_text.length} chars from ${jdResult.jd_file}`);
+
+    if (jdText) {
+      console.log(`JD extracted:  ${jdText.length} chars`);
+
+      const tailoringResult = await runTailoringPipeline(
+        cvResult.master_profile_id,
+        jdText
+      );
+
+      console.log(`\n--- Tailoring Results ---`);
+      console.log(`Variant ID:    ${tailoringResult.variant_id}`);
+      console.log(`JD Role:       ${tailoringResult.jd_parse.role_title}`);
+      console.log(`Mappings:      ${tailoringResult.fit_plan.mapping?.length || 0}`);
+      console.log(`Risks:         ${tailoringResult.fit_plan.risks?.length || 0}`);
+      console.log(`Deemphasis:    ${tailoringResult.fit_plan.deemphasis?.length || 0}`);
+    } else {
+      console.log("\nNo JD found — skipping tailoring pipeline.");
     }
+
+    const totalTime = ((Date.now() - startTime) / 1000).toFixed(1);
+    console.log(`\nTotal pipeline time: ${totalTime}s`);
   } catch (error) {
     console.error(`\nPipeline failed: ${error.message}`);
     process.exit(1);

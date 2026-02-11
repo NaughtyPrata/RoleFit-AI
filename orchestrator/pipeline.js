@@ -8,7 +8,10 @@ import { convertPptxToImages } from "./pptx_converter.js";
 import {
   insertMasterProfile,
   insertSlideExtraction,
+  getMasterProfile,
+  insertVariant,
 } from "../db/index.js";
+import { extractJdText } from "./jd_extractor.js";
 
 const IMAGES_BASE_DIR = resolve("images/slides");
 
@@ -104,4 +107,51 @@ async function runExtractionPipeline(pptxPath) {
   };
 }
 
-export { runExtractionPipeline };
+async function runTailoringPipeline(masterProfileId, jdText) {
+  console.log("=== Tailoring Pipeline Started ===");
+
+  const registry = loadRegistry();
+
+  console.log("Step 1: Parsing JD...");
+  const jdParserAgent = getAgent(registry, "jd_parser");
+  const jdParseResult = await executeAgent(jdParserAgent, {
+    jd_text: jdText,
+  });
+  console.log("Step 1 complete: JD parsed");
+
+  const profile = getMasterProfile(masterProfileId);
+  if (!profile) {
+    throw new Error(`Master profile not found: ${masterProfileId}`);
+  }
+
+  console.log("Step 2: Creating fit plan...");
+  const fitPlannerAgent = getAgent(registry, "fit_planner");
+  const fitPlanResult = await executeAgent(fitPlannerAgent, {
+    master_profile: profile.profile_json,
+    jd_parse: jdParseResult.data,
+  });
+  console.log("Step 2 complete: Fit plan created");
+
+  console.log("Step 3: Saving to database...");
+  const variantId = insertVariant(
+    masterProfileId,
+    jdText,
+    jdParseResult.data,
+    fitPlanResult.data
+  );
+  console.log(`Step 3 complete: Saved as variant ${variantId}`);
+
+  console.log("=== Tailoring Pipeline Complete ===");
+  console.log(`Variant ID: ${variantId}`);
+  console.log(`Risks: ${fitPlanResult.data.risks?.length || 0}`);
+  console.log(`Mappings: ${fitPlanResult.data.mapping?.length || 0}`);
+
+  return {
+    variant_id: variantId,
+    jd_parse: jdParseResult.data,
+    fit_plan: fitPlanResult.data,
+    agent_logs: [jdParseResult.meta, fitPlanResult.meta],
+  };
+}
+
+export { runExtractionPipeline, runTailoringPipeline };

@@ -62,6 +62,27 @@ function getSlideExtractions(masterProfileId) {
   }));
 }
 
+function insertVariant(masterProfileId, jdText, jdParseJson, fitPlanJson) {
+  const id = randomUUID();
+  const stmt = getDb().prepare(`
+    INSERT INTO variants (id, master_profile_id, jd_text, jd_parse_json, fit_plan_json, variant_json)
+    VALUES (?, ?, ?, ?, ?, '{}')
+  `);
+  stmt.run(id, masterProfileId, jdText, JSON.stringify(jdParseJson), JSON.stringify(fitPlanJson));
+  return id;
+}
+
+function getVariant(id) {
+  const row = getDb().prepare("SELECT * FROM variants WHERE id = ?").get(id);
+  if (!row) return null;
+  return {
+    ...row,
+    jd_parse_json: JSON.parse(row.jd_parse_json),
+    fit_plan_json: JSON.parse(row.fit_plan_json),
+    variant_json: JSON.parse(row.variant_json),
+  };
+}
+
 function closeDb() {
   if (db) {
     db.close();
@@ -75,5 +96,7 @@ export {
   insertSlideExtraction,
   getMasterProfile,
   getSlideExtractions,
+  insertVariant,
+  getVariant,
   closeDb,
 };

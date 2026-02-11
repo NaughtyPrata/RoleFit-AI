@@ -78,15 +78,16 @@ def convert_pptx_to_pdf(pptx_path, output_dir):
         return None
 
 
-def convert_pdf_to_images(pdf_path, output_dir, dpi=150, quality=85):
+def convert_pdf_to_images(pdf_path, output_dir, dpi=100, quality=70, max_width=1024):
     """
     Convert PDF pages to individual JPEG images.
     
     Args:
         pdf_path: Path to input PDF file
         output_dir: Directory to save images
-        dpi: Resolution for image conversion (default 150)
-        quality: JPEG quality 1-100 (default 85)
+        dpi: Resolution for image conversion (default 100)
+        quality: JPEG quality 1-100 (default 70)
+        max_width: Max image width in pixels (default 1024)
         
     Returns:
         List of created image paths
@@ -108,11 +109,14 @@ def convert_pdf_to_images(pdf_path, output_dir, dpi=150, quality=85):
             output_filename = f"slide_{i:03d}.jpg"
             output_path = output_dir / output_filename
             
-            # Convert to RGB if needed (required for JPEG)
             if image.mode != 'RGB':
                 image = image.convert('RGB')
-                
-            # Save with compression
+
+            if image.width > max_width:
+                ratio = max_width / image.width
+                new_height = int(image.height * ratio)
+                image = image.resize((max_width, new_height))
+
             image.save(output_path, "JPEG", quality=quality, optimize=True)
             image_paths.append(output_path)
             print(f"  ✓ Saved: {output_filename}")

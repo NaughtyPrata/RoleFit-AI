@@ -36,3 +36,42 @@ agents:
       - output_json_only
       - no_invented_facts
       - preserve_evidence_links
+
+  - id: jd_parser
+    name: JD Parser
+    version: 0.1.0
+    enabled: true
+    provider: openrouter
+    model: meta-llama/llama-3.3-70b-instruct
+    description: Parse job description text into structured requirements, signals, and keyword taxonomy.
+    tags: [jd, parsing]
+    prompt_file: prompts/jd_parser.md
+    output_schema: schemas/jd_parse.schema.json
+    params:
+      temperature: 0
+      max_tokens: 8000
+      hardware_provider: groq
+    guardrails:
+      - output_json_only
+      - no_invented_facts
+      - preserve_original_wording
+
+  - id: fit_planner
+    name: Fit Planner
+    version: 0.1.0
+    enabled: true
+    provider: openrouter
+    model: meta-llama/llama-3.3-70b-instruct
+    description: Map candidate profile to JD requirements and create a fit plan for CV rewriting.
+    tags: [planning, matching]
+    prompt_file: prompts/fit_planner.md
+    output_schema: schemas/fit_plan.schema.json
+    params:
+      temperature: 0
+      max_tokens: 8000
+      hardware_provider: groq
+    guardrails:
+      - output_json_only
+      - no_invented_facts
+      - never_delete_facts
+      - flag_gaps_as_risks
