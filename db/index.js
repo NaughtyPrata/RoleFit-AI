@@ -22,14 +22,27 @@ function getDb() {
   return db;
 }
 
-function insertMasterProfile(candidateName, pptxFilePath, profileJson, evidenceIndexJson) {
+function insertMasterProfile(candidateName, slug, pptxFilePath, profileJson, evidenceIndexJson) {
   const id = randomUUID();
   const stmt = getDb().prepare(`
-    INSERT INTO master_profiles (id, candidate_name, pptx_file_path, profile_json, evidence_index_json)
-    VALUES (?, ?, ?, ?, ?)
+    INSERT INTO master_profiles (id, candidate_name, slug, pptx_file_path, profile_json, evidence_index_json)
+    VALUES (?, ?, ?, ?, ?, ?)
   `);
-  stmt.run(id, candidateName, pptxFilePath, JSON.stringify(profileJson), JSON.stringify(evidenceIndexJson));
+  stmt.run(id, candidateName, slug, pptxFilePath, JSON.stringify(profileJson), JSON.stringify(evidenceIndexJson));
   return id;
+}
+
+function updateMasterProfilePaths(id, slug, portraitPath, slideImageDir) {
+  const stmt = getDb().prepare(`
+    UPDATE master_profiles SET portrait_path = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?
+  `);
+  stmt.run(portraitPath, id);
+
+  if (slideImageDir) {
+    getDb().prepare(`
+      UPDATE slide_extractions SET slide_image_path = REPLACE(slide_image_path, slide_image_path, ?) WHERE master_profile_id = ?
+    `);
+  }
 }
 
 function insertSlideExtraction(masterProfileId, slideNumber, slideImagePath, transcriptionJson) {
@@ -90,6 +103,18 @@ function closeDb() {
   }
 }
 
+function updateSlideImagePaths(masterProfileId, oldDir, newDir) {
+  const rows = getDb()
+    .prepare("SELECT id, slide_image_path FROM slide_extractions WHERE master_profile_id = ?")
+    .all(masterProfileId);
+
+  const stmt = getDb().prepare("UPDATE slide_extractions SET slide_image_path = ? WHERE id = ?");
+  for (const row of rows) {
+    const updated = row.slide_image_path.replace(oldDir, newDir);
+    stmt.run(updated, row.id);
+  }
+}
+
 export {
   getDb,
   insertMasterProfile,
@@ -98,5 +123,7 @@ export {
   getSlideExtractions,
   insertVariant,
   getVariant,
+  updateMasterProfilePaths,
+  updateSlideImagePaths,
   closeDb,
 };

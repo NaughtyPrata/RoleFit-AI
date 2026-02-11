@@ -1,0 +1,43 @@
+.cv-stats-b {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.cv-stat-block {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cv-stat-num {
+  font-family: var(--font-heading);
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--color-accent);
+  line-height: 1;
+  min-width: 36px;
+  text-align: right;
+}
+
+.cv-stat-detail {
+  display: flex;
+  flex-direction: column;
+}
+
+.cv-stat-unit {
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.cv-stat-lbl {
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-primary);
+}

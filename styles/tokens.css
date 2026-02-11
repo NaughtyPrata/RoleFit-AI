@@ -1,0 +1,33 @@
+:root {
+  --cv-width: 1280px;
+  --cv-height: 720px;
+
+  --color-bg: #ffffff;
+  --color-surface: #f5f6f8;
+  --color-primary: #1a2b4a;
+  --color-accent: #CC3333;
+  --color-text: #222222;
+  --color-text-muted: #666666;
+  --color-border: #dde1e6;
+
+  --font-heading: "Montserrat", sans-serif;
+  --font-body: "Montserrat", sans-serif;
+
+  --fs-xs: 10px;
+  --fs-sm: 11px;
+  --fs-base: 12px;
+  --fs-md: 14px;
+  --fs-lg: 18px;
+  --fs-xl: 28px;
+
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --space-2xl: 32px;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-full: 50%;
+}

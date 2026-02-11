@@ -51,6 +51,7 @@ async function main() {
     console.log(`\n--- Extraction Results ---`);
     console.log(`CV Profile ID: ${cvResult.master_profile_id}`);
     console.log(`Candidate:     ${cvResult.candidate_name}`);
+    console.log(`Slug:          ${cvResult.slug}`);
     console.log(`Slides:        ${cvResult.slide_count}`);
 
     if (jdText) {

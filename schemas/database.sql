@@ -4,7 +4,9 @@
 CREATE TABLE IF NOT EXISTS master_profiles (
   id TEXT PRIMARY KEY,
   candidate_name TEXT NOT NULL,
+  slug TEXT NOT NULL,
   pptx_file_path TEXT NOT NULL,
+  portrait_path TEXT,
   profile_json TEXT NOT NULL, -- JSON blob matching master_profile.schema.json
   evidence_index_json TEXT NOT NULL, -- JSON array of evidence anchors
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
@@ -38,3 +40,4 @@ CREATE TABLE IF NOT EXISTS slide_extractions (
 CREATE INDEX IF NOT EXISTS idx_variants_profile ON variants(master_profile_id);
 CREATE INDEX IF NOT EXISTS idx_slides_profile ON slide_extractions(master_profile_id);
 CREATE INDEX IF NOT EXISTS idx_variants_approved ON variants(approved);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_profiles_slug ON master_profiles(slug);

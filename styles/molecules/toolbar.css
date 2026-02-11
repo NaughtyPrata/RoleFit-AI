@@ -1,0 +1,26 @@
+.cv-toolbar {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 1000;
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.cv-toolbar button {
+  font-family: var(--font-body);
+  font-size: var(--fs-base);
+  font-weight: 600;
+  padding: var(--space-sm) var(--space-lg);
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  background: var(--color-primary);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  transition: opacity 0.15s;
+}
+
+.cv-toolbar button:hover {
+  opacity: 0.85;
+}

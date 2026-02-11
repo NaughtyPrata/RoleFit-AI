@@ -1,6 +1,6 @@
 "use strict";
 
-import { readFileSync, readdirSync } from "fs";
+import { readFileSync, readdirSync, renameSync, existsSync, mkdirSync } from "fs";
 import { resolve, join } from "path";
 import { loadRegistry, getAgent } from "./registry_loader.js";
 import { executeAgent } from "./agent_executor.js";
@@ -10,8 +10,14 @@ import {
   insertSlideExtraction,
   getMasterProfile,
   insertVariant,
+  updateMasterProfilePaths,
+  updateSlideImagePaths,
 } from "../db/index.js";
 import { extractJdText } from "./jd_extractor.js";
+import { generateSlug } from "./slug.js";
+import { extractPortrait } from "./portrait_extractor.js";
+
+const PORTRAITS_DIR = resolve("portraits");
 
 const IMAGES_BASE_DIR = resolve("images/slides");
 
@@ -75,10 +81,12 @@ async function runExtractionPipeline(pptxPath) {
 
   const masterProfile = profileResult.data;
   const candidateName = masterProfile.candidate?.full_name || "Unknown";
+  const slug = generateSlug(candidateName);
 
   console.log("Step 4: Saving to database...");
   const masterProfileId = insertMasterProfile(
     candidateName,
+    slug,
     pptxPath,
     masterProfile,
     masterProfile.evidence_index || []
@@ -92,16 +100,40 @@ async function runExtractionPipeline(pptxPath) {
       result.data
     );
   }
-  console.log(`Step 4 complete: Saved as profile ${masterProfileId}`);
+  console.log(`Step 4 complete: Saved as profile ${masterProfileId} (${slug})`);
+
+  console.log("Step 5: Post-processing (rename + portrait)...");
+  const oldDir = conversionResult.output_dir;
+  const newDir = join(IMAGES_BASE_DIR, slug);
+  if (oldDir !== newDir && existsSync(oldDir)) {
+    if (existsSync(newDir)) {
+      console.log(`[rename] Target dir already exists: ${newDir}`);
+    } else {
+      renameSync(oldDir, newDir);
+      updateSlideImagePaths(masterProfileId, oldDir, newDir);
+      console.log(`  Renamed slides: ${oldDir} -> ${newDir}`);
+    }
+  }
+
+  if (!existsSync(PORTRAITS_DIR)) mkdirSync(PORTRAITS_DIR, { recursive: true });
+  const portraitPath = join(PORTRAITS_DIR, `${slug}.jpg`);
+  const savedPortrait = await extractPortrait(pptxPath, portraitPath);
+  if (savedPortrait) {
+    updateMasterProfilePaths(masterProfileId, slug, portraitPath);
+  }
+  console.log("Step 5 complete");
 
   console.log("=== Extraction Pipeline Complete ===");
   console.log(`Candidate: ${candidateName}`);
+  console.log(`Slug:       ${slug}`);
   console.log(`Profile ID: ${masterProfileId}`);
-  console.log(`Slides: ${transcriptionResults.length}`);
+  console.log(`Slides:     ${transcriptionResults.length}`);
+  console.log(`Portrait:   ${savedPortrait || "(none)"}`);
 
   return {
     master_profile_id: masterProfileId,
     candidate_name: candidateName,
+    slug,
     slide_count: transcriptionResults.length,
     agent_logs: transcriptionResults.map((r) => r.meta),
   };

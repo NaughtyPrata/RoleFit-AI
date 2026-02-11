@@ -1,0 +1,57 @@
+.cv-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding-bottom: var(--space-md);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.cv-experience-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-xs) var(--space-lg);
+}
+
+.cv-experience-item + .cv-experience-item {
+  margin-top: var(--space-md);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-border);
+}
+
+.cv-experience-role {
+  font-family: var(--font-body);
+  font-size: var(--fs-base);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.cv-experience-company {
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  color: var(--color-accent);
+}
+
+.cv-experience-date {
+  font-family: var(--font-body);
+  font-size: var(--fs-xs);
+  color: var(--color-text-muted);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.cv-experience-bullets {
+  grid-column: 1 / -1;
+  padding-left: var(--space-md);
+}
+
+.cv-experience-bullets li {
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  color: var(--color-text);
+  line-height: 1.4;
+  list-style: disc;
+}
+
+.cv-experience-bullets li + li {
+  margin-top: 2px;
+}

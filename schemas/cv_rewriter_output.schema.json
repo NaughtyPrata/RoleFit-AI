@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cv_rewriter_output.schema.json",
+  "title": "CVRewriterOutput",
+  "type": "object",
+  "required": ["header_title", "description", "competencies", "projects", "experience_stats"],
+  "properties": {
+    "header_title": {
+      "type": "string",
+      "maxLength": 75,
+      "description": "Single-line title describing the candidate's fit for the role"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 350,
+      "description": "One paragraph describing the candidate tailored to the JD"
+    },
+    "competencies": {
+      "type": "object",
+      "required": ["tags", "narrative"],
+      "properties": {
+        "tags": {
+          "type": "array",
+          "maxItems": 12,
+          "items": { "type": "string" },
+          "description": "Skill tags relevant to the JD, max 12, must fit 2 rows"
+        },
+        "narrative": {
+          "type": "string",
+          "maxLength": 410,
+          "description": "One paragraph connecting the tags to JD requirements"
+        }
+      },
+      "additionalProperties": false
+    },
+    "projects": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "description": "Total budget ~1170 chars across all project descriptions. 4 projects: 293 chars each. 3 projects: 440 each. 2 projects: 586 each.",
+      "items": {
+        "type": "object",
+        "required": ["title", "description"],
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "description": {
+            "type": "string",
+            "description": "Length depends on project count. See parent array description."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "experience_stats": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "description": "Years of experience stats. Default 2, expand to 4 if no certifications.",
+      "items": {
+        "type": "object",
+        "required": ["value", "unit", "label"],
+        "properties": {
+          "value": { "type": "integer", "minimum": 1 },
+          "unit": { "type": "string", "description": "e.g. Years, Months" },
+          "label": { "type": "string", "description": "e.g. Service Design, UX Design" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "certifications": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "string",
+        "maxLength": 30
+      },
+      "description": "Highest priority on left side. Fill before domain experience."
+    },
+    "domains": {
+      "type": "array",
+      "maxItems": 3,
+      "items": { "type": "string" },
+      "description": "Domain experience. Lowest priority — squeezed or dropped if certs overflow."
+    }
+  },
+  "additionalProperties": false
+}

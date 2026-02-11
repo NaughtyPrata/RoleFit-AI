@@ -1,0 +1,173 @@
+.cv-description {
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--color-text);
+  line-height: 1.6;
+}
+
+.cv-competency-desc {
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+.cv-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cv-section + .cv-section {
+  padding-top: 10px;
+}
+
+.cv-section-title {
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-accent);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.cv-summary-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-left: 14px;
+}
+
+.cv-summary-list li {
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--color-text);
+  line-height: 1.4;
+  list-style: disc;
+}
+
+.cv-skill-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.cv-tag {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+.cv-tag-design {
+  background: #e8f0fe;
+  color: #1a56db;
+}
+
+.cv-tag-research {
+  background: #fef3e2;
+  color: #b45309;
+}
+
+.cv-tag-delivery {
+  background: #e6f9ed;
+  color: #0f7b3f;
+}
+
+.cv-tag-engineering {
+  background: #f3e8ff;
+  color: #7c3aed;
+}
+
+.cv-tag-tools {
+  background: #f1f1f1;
+  color: #444444;
+}
+
+.cv-exp-item + .cv-exp-item {
+  margin-top: 8px;
+}
+
+.cv-exp-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.cv-exp-role {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.cv-exp-org {
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--color-text-muted);
+  margin-left: 6px;
+}
+
+.cv-exp-date {
+  font-family: var(--font-body);
+  font-size: 11px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.cv-exp-bullets {
+  padding-left: 14px;
+  margin-top: 2px;
+}
+
+.cv-exp-bullets li {
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--color-text);
+  line-height: 1.4;
+  list-style: disc;
+}
+
+.cv-exp-bullets li + li {
+  margin-top: 1px;
+}
+
+.cv-project-item + .cv-project-item {
+  margin-top: 8px;
+}
+
+.cv-project-name {
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.cv-project-desc {
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--color-text);
+  line-height: 1.5;
+  margin-top: 2px;
+}
+
+.cv-section-row {
+  flex-direction: row;
+  gap: 32px;
+}
+
+.cv-mini-section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cv-credential {
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--color-text);
+  line-height: 1.4;
+}
