@@ -57,7 +57,8 @@
           "description": {
             "type": "string",
             "minLength": 200,
-            "description": "Length depends on project count. See parent array description. Must be at least 200 chars."
+            "maxLength": 293,
+            "description": "Length depends on project count. See parent array description. Must be 200-293 chars."
           }
         },
         "additionalProperties": false
@@ -73,7 +74,7 @@
         "required": ["value", "unit", "label"],
         "properties": {
           "value": { "type": "integer", "minimum": 1 },
-          "unit": { "type": "string", "description": "e.g. Years, Months" },
+          "unit": { "type": "string", "enum": ["Years", "Months"], "description": "Must be 'Years' or 'Months'" },
           "label": { "type": "string", "description": "e.g. Service Design, UX Design" }
         },
         "additionalProperties": false

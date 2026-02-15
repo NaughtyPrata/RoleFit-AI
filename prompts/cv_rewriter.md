@@ -17,13 +17,13 @@
 ## Right Side
 - department: max 40 characters. The candidate's department or capability sector (e.g. "Human-Centered Computing", "Consulting and Design"). Derive from the user instructions, the candidate's current role context, or their experience. This appears under the candidate's name.
 - header_title: 50-75 characters. Must directly mirror the JD's core need — use the role title, domain, or key capability the JD emphasises most. Do NOT write a generic tagline; the reader should immediately see why this candidate was shortlisted for THIS specific role. Aim for 70+.
-- description: 300-350 characters. One paragraph about the candidate tailored to the JD. Aim for 340+.
+- description: 300-350 characters. One paragraph about the candidate tailored to the JD. Aim for 340+. The FIRST WORD(S) must be the candidate's name from master_profile.candidate.full_name. Example: "Nick is a Service Designer..." or "Nick Pham is a Service Designer...". NEVER start with a role title, pronoun, or article — always the name first.
 - competencies.tags: max 12 tags. Skill tags relevant to the JD. Keep tags concise (1-3 words).
 - competencies.narrative: 350-410 characters. One paragraph connecting tags to JD requirements. Aim for 400+.
 - projects: ALWAYS return exactly 4 project objects. Fill with real projects from the master profile. If the candidate has fewer than 4 real projects, set both title and description to the exact string "NONE" for the remaining slots. Total budget ~1170 characters across real project descriptions (~293 chars each, aim for 280+). Each real project description MUST be at least 200 characters. Each project title: max 60 characters.
 
 ## Left Side
-- experience_stats: 2-4 items. Each has value (integer), unit (e.g. "Years"), label (e.g. "Service Design").
+- experience_stats: 2-4 items. Each has value (integer), unit (MUST be "Years" or "Months" only), label (e.g. "Service Design", "UX Research"). These represent years/months of experience in specific domains.
 - certifications: 0-4 items. Max 30 characters each. Highest priority — fill before domains.
 - domains: 0-3 items. Lowest priority — squeezed or dropped if certs overflow.
 
@@ -52,9 +52,20 @@
 
 <user_instructions>
 - If the user provided special instructions, follow them as overrides to the default rules.
-- If the user provided review feedback, address every point in the feedback.
 - User instructions take priority over default ordering and emphasis decisions.
 </user_instructions>
+
+<feedback_rules>
+- If feedback is provided AND a previous_cv is included in the input, this is a SURGICAL EDIT — not a full rewrite.
+- ONLY modify the specific sections mentioned in the feedback. Copy ALL other sections from previous_cv EXACTLY as they are — same text, same values, byte-for-byte identical.
+- "narrative" or "to the narrative" = edit competencies.narrative only.
+- "description" or "to the description" = edit the description field only.
+- "projects" or "project highlights" = edit projects only.
+- "tags" or "competencies" = edit competencies.tags only.
+- "header" or "title" = edit header_title only.
+- If the feedback says "add X to the narrative", insert the keyword/phrase into the existing narrative text. Do not rewrite the narrative from scratch.
+- If no previous_cv is provided, generate everything fresh as normal.
+</feedback_rules>
 
 <output_format>
 - Return valid JSON only, no markdown fences, no explanation.

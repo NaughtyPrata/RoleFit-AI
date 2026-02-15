@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync, renameSync, existsSync, mkdirSync } from "fs";
 import { resolve, join } from "path";
 import { loadRegistry, getAgent } from "./registry_loader.js";
-import { executeAgent } from "./agent_executor.js";
+import { executeAgent, fixProjectHighlights, checkConstraints, loadSchema } from "./agent_executor.js";
 import { convertPptxToImages } from "./pptx_converter.js";
 import {
   insertMasterProfile,
@@ -189,7 +189,7 @@ async function runTailoringPipeline(masterProfileId, jdText) {
   };
 }
 
-async function runRewritePipeline(variantId, instructions = "", feedback = "") {
+async function runRewritePipeline(variantId, instructions = "", feedback = "", previousCv = null) {
   console.log("=== Rewrite Pipeline Started ===");
 
   const registry = loadRegistry();
@@ -201,22 +201,28 @@ async function runRewritePipeline(variantId, instructions = "", feedback = "") {
 
   console.log("Step 1: Calling CV Rewriter agent...");
   const rewriterAgent = getAgent(registry, "cv_rewriter");
-  const rewriteResult = await executeAgent(rewriterAgent, {
+  const inputData = {
     master_profile: profile.profile_json,
     fit_plan: variant.fit_plan_json,
     instructions,
     feedback,
-  });
+  };
+  if (previousCv) inputData.previous_cv = previousCv;
+  const rewriteResult = await executeAgent(rewriterAgent, inputData);
   console.log("Step 1 complete: CV content rewritten");
 
-  console.log("Step 2: Saving rewritten content...");
-  updateVariantJson(variantId, rewriteResult.data);
-  console.log("Step 2 complete: variant_json updated");
+  console.log("Step 2: Fixing project highlight lengths via Groq...");
+  const schema = loadSchema("schemas/cv_rewriter_output.schema.json");
+  let finalData = await fixProjectHighlights(rewriteResult.data, schema);
+
+  console.log("Step 3: Saving rewritten content...");
+  updateVariantJson(variantId, finalData);
+  console.log("Step 3 complete: variant_json updated");
 
   console.log("=== Rewrite Pipeline Complete ===");
   return {
     variant_id: variantId,
-    variant_json: rewriteResult.data,
+    variant_json: finalData,
     agent_logs: [rewriteResult.meta],
   };
 }

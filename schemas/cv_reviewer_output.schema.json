@@ -13,7 +13,7 @@
     },
     "verdict": {
       "type": "string",
-      "maxLength": 120,
+      "maxLength": 200,
       "description": "One-sentence verdict summarising the CV's fit for this JD"
     },
     "strengths": {

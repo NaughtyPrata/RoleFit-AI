@@ -153,7 +153,9 @@ app.post("/api/regenerate", async (req, res) => {
     const minReminder = "IMPORTANT: Return exactly 4 project objects. Use NONE for empty slots. Every text field must use 85%+ of its max character budget. Real project descriptions must be at least 200 characters each.";
     const fullInstructions = `${genderInstruction}\n${minReminder}\n${instructions}`.trim();
     const fullFeedback = feedback ? `${minReminder}\n\nUser feedback: ${feedback}` : "";
-    const result = await runRewritePipeline(variantId, fullInstructions, fullFeedback);
+    const variant = getVariant(variantId);
+    const previousCv = variant?.variant_json || null;
+    const result = await runRewritePipeline(variantId, fullInstructions, fullFeedback, previousCv);
     console.log(`[timer] regenerate: ${((Date.now() - t) / 1000).toFixed(1)}s`);
     res.json({ ok: true, variant_json: result.variant_json, variant_id: variantId });
   } catch (err) {

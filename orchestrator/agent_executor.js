@@ -236,7 +236,8 @@ async function executeAgent(agent, inputData) {
   let violations = checkConstraints(validated, schema);
   let attempt = 0;
 
-  while (violations.length > 0 && attempt < MAX_RETRIES) {
+  const skipRetries = agent.id === "cv_rewriter";
+  while (!skipRetries && violations.length > 0 && attempt < MAX_RETRIES) {
     attempt++;
     const report = violations.map((v) => `  FAIL: ${v}`).join("\n");
     console.warn(`[${agent.id}] Attempt ${attempt} constraint violations:\n${report}`);
@@ -250,8 +251,10 @@ async function executeAgent(agent, inputData) {
     violations = checkConstraints(validated, schema);
   }
 
-  if (violations.length > 0) {
+  if (violations.length > 0 && !skipRetries) {
     console.warn(`[${agent.id}] Still has violations after ${MAX_RETRIES} retries:\n${violations.map((v) => `  ${v}`).join("\n")}`);
+  } else if (violations.length > 0 && skipRetries) {
+    console.log(`[${agent.id}] ${violations.length} violation(s) — will be fixed by field-fixer`);
   } else if (attempt > 0) {
     console.log(`[${agent.id}] All constraints passed after ${attempt} retry(s)`);
   }
@@ -271,4 +274,113 @@ async function executeAgent(agent, inputData) {
   };
 }
 
-export { executeAgent, loadPrompt, loadSchema, validateOutput };
+const GROQ_MODEL = "meta-llama/llama-3.3-70b-instruct";
+const PROJECT_FIX_MAX_ATTEMPTS = 10;
+
+async function fixProjectDescription(index, text, minLength, maxLength) {
+  const tooLong = maxLength !== Infinity && text.length > maxLength;
+  const tooShort = minLength > 0 && text.length < minLength;
+  if (!tooLong && !tooShort) return text;
+
+  const tag = `[groq-project-${index}]`;
+  let current = text;
+
+  for (let i = 0; i < PROJECT_FIX_MAX_ATTEMPTS; i++) {
+    const over = maxLength !== Infinity && current.length > maxLength;
+    const under = current.length < minLength;
+    const diff = over ? current.length - maxLength : minLength - current.length;
+    const direction = over ? "SHORTEN" : "EXPAND";
+    const target = over ? maxLength : minLength;
+    const ceiling = maxLength !== Infinity ? maxLength : target + 50;
+
+    console.log(`${tag} Attempt ${i + 1}: ${current.length} chars (${direction} by ${diff} to reach ${over ? `≤${maxLength}` : `≥${minLength}`})`);
+
+    const sysPrompt = over
+      ? `You are a precise text editor. The text is ${current.length} characters — ${diff} over the limit of ${maxLength}. Remove exactly ~${diff} characters of filler words or redundant phrases. Allowed range: ${minLength}-${maxLength}. Do NOT rewrite from scratch. Keep original structure. End with a complete sentence. Return ONLY valid JSON: {"text": "..."}. No markdown.`
+      : `You are a precise text editor. The text is ${current.length} characters — ${diff} under the minimum of ${minLength}. Add exactly ~${diff} characters of specific details or evidence. Allowed range: ${minLength}-${ceiling}. Do NOT rewrite from scratch. Keep professional tone. Return ONLY valid JSON: {"text": "..."}. No markdown.`;
+
+    try {
+      const response = await axios.post(
+        `${OPENROUTER_BASE_URL}/chat/completions`,
+        {
+          model: GROQ_MODEL,
+          messages: [
+            { role: "system", content: sysPrompt },
+            { role: "user", content: current },
+          ],
+          temperature: 0.3,
+          max_tokens: 1000,
+          provider: { order: ["groq"] },
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+            "Content-Type": "application/json",
+            "HTTP-Referer": "http://localhost:5678",
+            "X-Title": "CV Generator",
+          },
+        }
+      );
+
+      const raw = response.data.choices[0].message.content;
+      const jsonMatch = raw.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) continue;
+      const parsed = JSON.parse(jsonMatch[0]);
+      const newText = parsed.text || parsed.shortened || parsed.expanded;
+      if (typeof newText !== "string") continue;
+
+      current = newText;
+
+      const inRange = (maxLength === Infinity || current.length <= maxLength) && current.length >= minLength;
+      if (inRange) {
+        console.log(`${tag} PASS at attempt ${i + 1}: ${text.length} → ${current.length} chars`);
+        return current;
+      }
+    } catch (err) {
+      console.warn(`${tag} Attempt ${i + 1} error:`, err.message);
+    }
+  }
+
+  console.warn(`${tag} GAVE UP after ${PROJECT_FIX_MAX_ATTEMPTS} attempts: ${text.length} → ${current.length} chars`);
+  return current;
+}
+
+async function fixProjectHighlights(output, schema) {
+  if (!Array.isArray(output.projects)) return output;
+  const projSchema = schema.properties?.projects?.items;
+  if (!projSchema?.properties?.description) return output;
+
+  const descRule = projSchema.properties.description;
+  const minLen = descRule.minLength || 0;
+  const maxLen = descRule.maxLength || Infinity;
+
+  const projects = output.projects.map((p) => ({ ...p }));
+  const tasks = [];
+
+  projects.forEach((p, i) => {
+    if (p.title === "NONE" || p.description === "NONE") return;
+    const len = p.description.length;
+    const needsFix = (minLen > 0 && len < minLen) || (maxLen !== Infinity && len > maxLen);
+    if (needsFix) {
+      tasks.push({ index: i, text: p.description, minLength: minLen, maxLength: maxLen });
+    }
+  });
+
+  if (tasks.length === 0) {
+    console.log("[groq] All project descriptions within range");
+    return output;
+  }
+
+  console.log(`[groq] Fixing ${tasks.length} project description(s) in parallel...`);
+  const results = await Promise.all(
+    tasks.map((t) => fixProjectDescription(t.index, t.text, t.minLength, t.maxLength))
+  );
+
+  results.forEach((newText, i) => {
+    projects[tasks[i].index].description = newText;
+  });
+
+  return { ...output, projects };
+}
+
+export { executeAgent, loadPrompt, loadSchema, validateOutput, fixProjectHighlights, checkConstraints };
