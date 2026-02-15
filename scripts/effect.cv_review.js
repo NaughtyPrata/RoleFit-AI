@@ -6,7 +6,12 @@
 
 import { log, showUserError } from "./effect.error.js";
 import { API_BASE } from "./config.js";
-import { getCvReviewScores, clearCvReviewScores } from "./effect.state.js";
+import {
+  getCvReviewScores,
+  getCvReviewScoresForVariant,
+  setCvReviewScoresForVariant,
+  clearCvReviewScores,
+} from "./effect.state.js";
 import "../web-components/landing-nav.js";
 import "../web-components/landing-footer.js";
 import "../web-components/review-score-card.js";
@@ -75,9 +80,15 @@ document.addEventListener("DOMContentLoaded", async () => {
   const variantId = getVariantId();
   const content = document.getElementById("review-content");
 
-  const cachedScores = getCvReviewScores();
+  const pipelineScores = getCvReviewScores();
+  const variantScores = getCvReviewScoresForVariant(variantId);
+  const cachedScores = variantScores || pipelineScores;
+
   if (cachedScores) {
     renderScores(cachedScores);
+    if (pipelineScores && variantId) {
+      setCvReviewScoresForVariant(variantId, pipelineScores);
+    }
     clearCvReviewScores();
   } else {
     renderScoresLoading();
@@ -93,7 +104,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     if (!cachedScores) {
       const scores = await loadReviewScores(variantId);
-      if (scores) renderScores(scores);
+      if (scores) {
+        renderScores(scores);
+        setCvReviewScoresForVariant(variantId, scores);
+      }
     }
   } else {
     content.setData(dummyRewrite);
@@ -119,7 +133,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         content.setData(data.variant_json);
         renderScoresLoading();
         const scores = await loadReviewScores(variantId);
-        if (scores) renderScores(scores);
+        if (scores) {
+          renderScores(scores);
+          setCvReviewScoresForVariant(variantId, scores);
+        }
       }
     } catch (err) {
       log("effect.cv_review", "Regenerate failed", err);

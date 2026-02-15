@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """
-PPTX to Images Converter
-Converts PPTX files to individual slide images via PDF intermediate format.
+LEGACY: PPTX to Images Converter
+Converts PPTX → PDF → JPG via LibreOffice + poppler.
+
+NOT CURRENTLY USED. The pipeline uses effect_extract_pptx_text.py for direct
+text extraction instead. Kept for future use when image-based AI transcription
+is needed (complex layouts, tables, image-heavy slides).
 
 Requirements:
 - LibreOffice installed (brew install libreoffice)
@@ -10,6 +14,8 @@ Requirements:
 
 Usage:
     python scripts/effect_convert_pptx_to_images.py <pptx_file_path> <output_dir>
+
+To restore: See orchestrator/pptx_converter.js and pipeline.js LEGACY comments.
 """
 
 import sys

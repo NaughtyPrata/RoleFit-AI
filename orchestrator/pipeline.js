@@ -4,11 +4,11 @@
  */
 "use strict";
 
-import { readFileSync, readdirSync, renameSync, existsSync, mkdirSync } from "fs";
+import { existsSync, mkdirSync } from "fs";
 import { resolve, join } from "path";
 import { loadRegistry, getAgent } from "./registry_loader.js";
-import { executeAgent, fixOverflowFields, checkConstraints, loadSchema } from "./agent_executor.js";
-import { convertPptxToImages } from "./pptx_converter.js";
+import { executeAgent, fixOverflowFields, loadSchema } from "./agent_executor.js";
+import { extractPptxText } from "./pptx_text_extractor.js";
 import {
   insertMasterProfile,
   insertSlideExtraction,
@@ -18,13 +18,37 @@ import {
   updateVariantJson,
   getLatestVariant,
   updateMasterProfilePaths,
-  updateSlideImagePaths,
 } from "../db/index.js";
 import { extractJdText } from "./jd_extractor.js";
 import { generateSlug } from "./slug.js";
 import { extractPortrait } from "./portrait_extractor.js";
 
 const PORTRAITS_DIR = resolve("portraits");
+
+// =============================================================================
+// LEGACY: PPTX → Images → AI Vision extraction (commented out for future use)
+// =============================================================================
+// The previous extraction flow converted PPTX to PDF to JPG images, then used
+// the slide_transcriber AI agent (vision) to transcribe each slide image.
+// Use when: you need better handling of complex layouts, tables, or image-heavy
+// slides that python-pptx text extraction may miss.
+//
+// To restore:
+// 1. Uncomment the block below and comment out the Python text extractor block.
+// 2. Uncomment import: convertPptxToImages from "./pptx_converter.js"
+// 3. Uncomment imports: readFileSync, readdirSync, renameSync; updateSlideImagePaths
+// 4. Ensure pptx_converter.js is active (see that file for legacy reference).
+//
+// Related files:
+//   - orchestrator/pptx_converter.js (calls effect_convert_pptx_to_images.py)
+//   - scripts/effect_convert_pptx_to_images.py (PPTX→PDF→JPG via LibreOffice + poppler)
+//   - agents/registry.yaml: slide_transcriber (vision model)
+//   - prompts/slide_transcriber.md
+// =============================================================================
+/*
+import { readFileSync, readdirSync, renameSync } from "fs";
+import { convertPptxToImages } from "./pptx_converter.js";
+import { updateSlideImagePaths } from "../db/index.js";
 
 const IMAGES_BASE_DIR = resolve("images/slides");
 
@@ -40,57 +64,79 @@ function getSlideImages(outputDir) {
   return files.map((f) => join(outputDir, f));
 }
 
-async function runExtractionPipeline(pptxPath) {
-  console.log("=== Extraction Pipeline Started ===");
-  console.log(`Input: ${pptxPath}`);
-
+async function runExtractionPipelineLegacy(pptxPath) {
   const registry = loadRegistry();
-
   const jobId = `job_${Date.now()}`;
-  const conversionResult = await convertPptxToImages(
-    pptxPath,
-    IMAGES_BASE_DIR,
-    jobId
-  );
-  console.log(
-    `Step 1 complete: ${conversionResult.slide_count} slides extracted`
-  );
-
+  const conversionResult = await convertPptxToImages(pptxPath, IMAGES_BASE_DIR, jobId);
   const slideImages = getSlideImages(conversionResult.output_dir);
   const slideTranscriberAgent = getAgent(registry, "slide_transcriber");
-
-  console.log(`Step 2: Transcribing ${slideImages.length} slides...`);
   const transcriptionResults = await Promise.all(
     slideImages.map((imagePath, index) => {
       const slideNumber = index + 1;
       const imageBase64 = readImageAsBase64(imagePath);
-
       return executeAgent(slideTranscriberAgent, {
         slide_number: slideNumber,
         image_base64: imageBase64,
-      }).then((result) => ({
-        ...result,
-        slideNumber,
-        imagePath,
-      }));
+      }).then((result) => ({ ...result, slideNumber, imagePath }));
     })
   );
-  console.log(`Step 2 complete: ${transcriptionResults.length} slides transcribed`);
-
   const transcriptions = transcriptionResults.map((r) => r.data);
+  const profileBuilderAgent = getAgent(registry, "profile_builder");
+  const profileResult = await executeAgent(profileBuilderAgent, { transcriptions });
+  const masterProfile = profileResult.data;
+  const candidateName = masterProfile.candidate?.full_name || "Unknown";
+  const slug = generateSlug(candidateName);
+  const masterProfileId = insertMasterProfile(
+    candidateName, slug, pptxPath, masterProfile, masterProfile.evidence_index || []
+  );
+  for (const result of transcriptionResults) {
+    insertSlideExtraction(masterProfileId, result.slideNumber, result.imagePath, result.data);
+  }
+  const oldDir = conversionResult.output_dir;
+  const newDir = join(IMAGES_BASE_DIR, slug);
+  if (oldDir !== newDir && existsSync(oldDir) && !existsSync(newDir)) {
+    renameSync(oldDir, newDir);
+    updateSlideImagePaths(masterProfileId, oldDir, newDir);
+  }
+  if (!existsSync(PORTRAITS_DIR)) mkdirSync(PORTRAITS_DIR, { recursive: true });
+  const portraitPath = join(PORTRAITS_DIR, `${slug}.jpg`);
+  const savedPortrait = await extractPortrait(pptxPath, portraitPath);
+  if (savedPortrait) {
+    updateMasterProfilePaths(masterProfileId, slug, portraitPath, newDir);
+  }
+  return {
+    master_profile_id: masterProfileId,
+    candidate_name: candidateName,
+    slug,
+    slide_count: transcriptionResults.length,
+    agent_logs: transcriptionResults.map((r) => r.meta),
+  };
+}
+*/
+// =============================================================================
 
-  console.log("Step 3: Building master profile...");
+async function runExtractionPipeline(pptxPath) {
+  console.log("=== Extraction Pipeline Started (Python text extractor) ===");
+  console.log(`Input: ${pptxPath}`);
+
+  const registry = loadRegistry();
+
+  console.log("Step 1: Extracting text from PPTX (python-pptx)...");
+  const transcriptions = await extractPptxText(pptxPath);
+  console.log(`Step 1 complete: ${transcriptions.length} slides extracted`);
+
+  console.log("Step 2: Building master profile...");
   const profileBuilderAgent = getAgent(registry, "profile_builder");
   const profileResult = await executeAgent(profileBuilderAgent, {
     transcriptions,
   });
-  console.log("Step 3 complete: Master profile built");
+  console.log("Step 2 complete: Master profile built");
 
   const masterProfile = profileResult.data;
   const candidateName = masterProfile.candidate?.full_name || "Unknown";
   const slug = generateSlug(candidateName);
 
-  console.log("Step 4: Saving to database...");
+  console.log("Step 3: Saving to database...");
   const masterProfileId = insertMasterProfile(
     candidateName,
     slug,
@@ -99,50 +145,38 @@ async function runExtractionPipeline(pptxPath) {
     masterProfile.evidence_index || []
   );
 
-  for (const result of transcriptionResults) {
+  for (const trans of transcriptions) {
     insertSlideExtraction(
       masterProfileId,
-      result.slideNumber,
-      result.imagePath,
-      result.data
+      trans.slide_number,
+      "", // No slide image path for text extraction
+      trans
     );
   }
-  console.log(`Step 4 complete: Saved as profile ${masterProfileId} (${slug})`);
+  console.log(`Step 3 complete: Saved as profile ${masterProfileId} (${slug})`);
 
-  console.log("Step 5: Post-processing (rename + portrait)...");
-  const oldDir = conversionResult.output_dir;
-  const newDir = join(IMAGES_BASE_DIR, slug);
-  if (oldDir !== newDir && existsSync(oldDir)) {
-    if (existsSync(newDir)) {
-      console.log(`[rename] Target dir already exists: ${newDir}`);
-    } else {
-      renameSync(oldDir, newDir);
-      updateSlideImagePaths(masterProfileId, oldDir, newDir);
-      console.log(`  Renamed slides: ${oldDir} -> ${newDir}`);
-    }
-  }
-
+  console.log("Step 4: Extracting portrait...");
   if (!existsSync(PORTRAITS_DIR)) mkdirSync(PORTRAITS_DIR, { recursive: true });
   const portraitPath = join(PORTRAITS_DIR, `${slug}.jpg`);
   const savedPortrait = await extractPortrait(pptxPath, portraitPath);
   if (savedPortrait) {
     updateMasterProfilePaths(masterProfileId, slug, portraitPath);
   }
-  console.log("Step 5 complete");
+  console.log("Step 4 complete");
 
   console.log("=== Extraction Pipeline Complete ===");
   console.log(`Candidate: ${candidateName}`);
   console.log(`Slug:       ${slug}`);
   console.log(`Profile ID: ${masterProfileId}`);
-  console.log(`Slides:     ${transcriptionResults.length}`);
+  console.log(`Slides:     ${transcriptions.length}`);
   console.log(`Portrait:   ${savedPortrait || "(none)"}`);
 
   return {
     master_profile_id: masterProfileId,
     candidate_name: candidateName,
     slug,
-    slide_count: transcriptionResults.length,
-    agent_logs: transcriptionResults.map((r) => r.meta),
+    slide_count: transcriptions.length,
+    agent_logs: [],
   };
 }
 

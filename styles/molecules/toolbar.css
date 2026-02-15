@@ -1,26 +1,56 @@
+.cv-output-page .cv-viewport-wrapper {
+  padding-top: 60px;
+  height: calc(100vh - 60px);
+}
+
 .cv-toolbar {
   position: fixed;
-  bottom: 20px;
-  right: 20px;
+  top: 0;
+  left: 0;
+  right: 0;
   z-index: 1000;
   display: flex;
-  gap: var(--space-sm);
+  gap: var(--space-md);
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-md) var(--space-xl);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 
 .cv-toolbar button {
   font-family: var(--font-body);
-  font-size: var(--fs-base);
+  font-size: var(--fs-md);
   font-weight: 600;
   padding: var(--space-sm) var(--space-lg);
   border: none;
   border-radius: var(--radius-md);
   cursor: pointer;
-  background: var(--color-primary);
-  color: #ffffff;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-  transition: opacity 0.15s;
+  transition: background 0.15s, color 0.15s, transform 0.1s;
 }
 
 .cv-toolbar button:hover {
-  opacity: 0.85;
+  transform: translateY(-1px);
+}
+
+#btn-export-pdf {
+  background: var(--color-accent);
+  color: #ffffff;
+}
+
+#btn-export-pdf:hover {
+  background: #a32929;
+}
+
+.cv-toolbar-btn--secondary {
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+}
+
+.cv-toolbar-btn--secondary:hover {
+  background: var(--color-primary);
+  color: #ffffff;
+  border-color: var(--color-primary);
 }

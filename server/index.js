@@ -225,7 +225,7 @@ app.get("/api/render", (req, res) => {
   };
 
   const config = {
-    logo_url: "/images/branding/temus_logo_reversed.svg",
+    logo_url: "/images/branding/temus_logo_reversed.png",
     confidential_text: "Confidential \u2014 Temus Resource Management Office @ 2026",
   };
 

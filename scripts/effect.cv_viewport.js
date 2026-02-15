@@ -83,3 +83,11 @@ window.addEventListener("resize", scaleCanvas);
 window.addEventListener("DOMContentLoaded", scaleCanvas);
 
 document.getElementById("btn-export-pdf").addEventListener("click", exportPdf);
+
+document.getElementById("btn-back-edit").addEventListener("click", () => {
+  history.back();
+});
+
+document.getElementById("btn-new-cv").addEventListener("click", () => {
+  window.location.href = "/";
+});

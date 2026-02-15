@@ -1,6 +1,22 @@
 /**
  * pptx_converter
- * Converts PPTX files to slide images via Python subprocess.
+ * LEGACY: Converts PPTX → PDF → JPG images via Python subprocess.
+ *
+ * This module is NOT currently used. The extraction pipeline now uses
+ * pptx_text_extractor.js + effect_extract_pptx_text.py for direct text
+ * extraction (faster, no LibreOffice/poppler required).
+ *
+ * KEPT FOR FUTURE USE: Use when you need the image-based flow, e.g. for
+ * complex slide layouts, tables, or image-heavy CVs that python-pptx
+ * text extraction may miss.
+ *
+ * To restore:
+ * 1. In pipeline.js: Uncomment the LEGACY block and swap back to
+ *    convertPptxToImages + slide_transcriber flow.
+ * 2. Ensure LibreOffice (brew install libreoffice) and poppler
+ *    (brew install poppler) are installed.
+ *
+ * Related: scripts/effect_convert_pptx_to_images.py
  */
 "use strict";
 

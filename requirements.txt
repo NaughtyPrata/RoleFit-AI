@@ -1,6 +1,9 @@
 # Python dependencies for CV Generator
 # Install with: pip install -r requirements.txt
 
+# PPTX text extraction (primary extraction path)
+python-pptx>=0.6.23
+
 # PDF and Image Processing
 pdf2image==1.16.3
 Pillow>=10.4.0

@@ -15,15 +15,15 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
-<body>
-  <a href="#main-content" class="skip-link">Skip to main content</a>
-
+<body class="cv-output-page">
   <div id="main-content">
   <div class="cv-viewport-wrapper" id="viewport-wrapper">
     <app-cv-canvas id="cv-canvas"></app-cv-canvas>
   </div>
 
   <div class="cv-toolbar" id="toolbar">
+    <button id="btn-back-edit" class="cv-toolbar-btn--secondary">Back to edit page</button>
+    <button id="btn-new-cv" class="cv-toolbar-btn--secondary">Generate a new CV</button>
     <button id="btn-export-pdf">Export PDF</button>
   </div>
   </div>
