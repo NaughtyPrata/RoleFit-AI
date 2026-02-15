@@ -40,4 +40,4 @@ class ReviewScoreCard extends HTMLElement {
   }
 }
 
-customElements.define("review-score-card", ReviewScoreCard);
+customElements.define("app-review-score-card", ReviewScoreCard);

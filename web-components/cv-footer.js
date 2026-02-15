@@ -39,4 +39,4 @@ class CvFooter extends HTMLElement {
   }
 }
 
-customElements.define("cv-footer", CvFooter);
+customElements.define("app-cv-footer", CvFooter);

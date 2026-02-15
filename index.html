@@ -1,42 +1,47 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <!-- No inline or internal CSS styles are allowed. -->
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CV Generator — Temus</title>
+  <meta name="description" content="Generate tailored CVs in seconds. Drop your consultant's CV and job description to create AI-powered, role-specific CVs." />
+  <meta name="robots" content="index, follow" />
+  <link rel="icon" href="/favicon.ico" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles/landing.css" />
 </head>
 <body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
 
-  <landing-nav
+  <app-landing-nav
     logo="/images/branding/temus_logo_normal.svg"
     title="CV Generator"
-  ></landing-nav>
+  ></app-landing-nav>
 
-  <main class="main">
+  <main class="main" id="main-content">
     <div class="hero">
       <h1 class="hero-title">Generate tailored CVs in seconds</h1>
       <p class="hero-subtitle">Drop your consultant's CV and the job description below. Add any special instructions for the AI composer, then hit generate.</p>
     </div>
 
     <div class="upload-row">
-      <landing-drop-zone
+      <app-landing-drop-zone
         id="drop-cv"
         label="Employee CV"
         hint="Drop .pptx file here or click to browse"
         accept=".pptx"
         icon="upload"
-      ></landing-drop-zone>
-      <landing-drop-zone
+      ></app-landing-drop-zone>
+      <app-landing-drop-zone
         id="drop-jd"
         label="Job Description"
         hint="Drop .pdf file here or click to browse"
         accept=".pdf"
         icon="document"
-      ></landing-drop-zone>
+      ></app-landing-drop-zone>
     </div>
 
     <div class="gender-row">
@@ -47,19 +52,19 @@
       </div>
     </div>
 
-    <landing-instructions
+    <app-landing-instructions
       label="Special Instructions"
       placeholder="e.g. Emphasise healthcare domain experience. Highlight Figma expertise. Keep tone formal."
-    ></landing-instructions>
+    ></app-landing-instructions>
 
     <div class="actions">
       <button class="btn-generate" id="btn-generate" disabled>Generate CV</button>
     </div>
   </main>
 
-  <landing-footer text="Temus Human-Centered Computing @ 2026"></landing-footer>
-  <loading-overlay id="loading-overlay"></loading-overlay>
+  <app-landing-footer text="Temus Human-Centered Computing @ 2026"></app-landing-footer>
+  <app-loading-overlay id="loading-overlay"></app-loading-overlay>
 
-  <script type="module" src="/scripts/cv_landing.js"></script>
+  <script type="module" src="/scripts/effect.cv_landing.js"></script>
 </body>
 </html>

@@ -30,4 +30,4 @@ class CvDescription extends HTMLElement {
   }
 }
 
-customElements.define("cv-description", CvDescription);
+customElements.define("app-cv-description", CvDescription);

@@ -154,4 +154,4 @@ class LandingDropZone extends HTMLElement {
   }
 }
 
-customElements.define("landing-drop-zone", LandingDropZone);
+customElements.define("app-landing-drop-zone", LandingDropZone);

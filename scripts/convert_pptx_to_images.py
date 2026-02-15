@@ -12,16 +12,25 @@ Usage:
     python scripts/convert_pptx_to_images.py <pptx_file_path> <output_dir>
 """
 
-import os
 import sys
-import shutil
 import subprocess
 from pathlib import Path
+from typing import TypedDict
+
 from pdf2image import convert_from_path
 import tempfile
 
 
-def convert_pptx_to_pdf(pptx_path, output_dir):
+class ConversionResult(TypedDict, total=False):
+    success: bool
+    error: str
+    job_id: str
+    slide_count: int
+    image_paths: list[str]
+    output_dir: str
+
+
+def convert_pptx_to_pdf(pptx_path: str | Path, output_dir: str | Path) -> Path | None:
     """
     Convert PPTX to PDF using LibreOffice headless mode.
     
@@ -73,12 +82,18 @@ def convert_pptx_to_pdf(pptx_path, output_dir):
     except FileNotFoundError:
         print("Error: LibreOffice not found. Install with: brew install libreoffice")
         return None
-    except Exception as e:
+    except OSError as e:
         print(f"Error during PPTX conversion: {e}")
         return None
 
 
-def convert_pdf_to_images(pdf_path, output_dir, dpi=100, quality=70, max_width=1024):
+def convert_pdf_to_images(
+    pdf_path: str | Path,
+    output_dir: str | Path,
+    dpi: int = 100,
+    quality: int = 70,
+    max_width: int = 1024,
+) -> list[Path]:
     """
     Convert PDF pages to individual JPEG images.
     
@@ -124,13 +139,18 @@ def convert_pdf_to_images(pdf_path, output_dir, dpi=100, quality=70, max_width=1
         print(f"Converted {len(image_paths)} slides")
         return image_paths
         
-    except Exception as e:
+    except (OSError, RuntimeError) as e:
         print(f"Error converting PDF to images: {e}")
         print("Make sure poppler is installed: brew install poppler")
         return []
 
 
-def convert_pptx_to_images(pptx_path, output_dir, job_id=None, cleanup_pdf=True):
+def convert_pptx_to_images(
+    pptx_path: str | Path,
+    output_dir: str | Path,
+    job_id: str | None = None,
+    cleanup_pdf: bool = True,
+) -> ConversionResult:
     """
     Full pipeline: PPTX → PDF → Images
     
@@ -195,7 +215,7 @@ def convert_pptx_to_images(pptx_path, output_dir, job_id=None, cleanup_pdf=True)
     }
 
 
-def main():
+def main() -> None:
     if len(sys.argv) < 3:
         print("Usage: python convert_pptx_to_images.py <pptx_file> <output_dir>")
         sys.exit(1)

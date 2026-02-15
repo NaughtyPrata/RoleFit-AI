@@ -10,13 +10,15 @@ class LandingInstructions extends HTMLElement {
   }
 
   render() {
-    const label = this.getAttribute("label") || "Special Instructions";
+    const labelText = this.getAttribute("label") || "Special Instructions";
     const placeholder = this.getAttribute("placeholder") || "";
+    const textareaId = `instructions-textarea-${Math.random().toString(36).slice(2, 9)}`;
 
     this.innerHTML = `
       <div class="instructions-section">
-        <label class="instructions-label">${label}</label>
+        <label class="instructions-label" for="${textareaId}">${labelText}</label>
         <textarea
+          id="${textareaId}"
           class="instructions-input"
           rows="4"
           placeholder="${placeholder}"
@@ -26,4 +28,4 @@ class LandingInstructions extends HTMLElement {
   }
 }
 
-customElements.define("landing-instructions", LandingInstructions);
+customElements.define("app-landing-instructions", LandingInstructions);

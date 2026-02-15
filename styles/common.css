@@ -1,3 +1,21 @@
+.skip-link {
+  position: absolute;
+  top: -40px;
+  left: 0;
+  padding: 8px 16px;
+  background: var(--app-primary);
+  color: var(--app-surface);
+  z-index: 100;
+  font-weight: 600;
+  border-radius: 0 0 4px 0;
+  transition: top 0.2s;
+}
+.skip-link:focus {
+  top: 0;
+  outline: 2px solid var(--app-accent);
+  outline-offset: 2px;
+}
+
 *, *::before, *::after {
   margin: 0;
   padding: 0;
@@ -13,6 +31,10 @@
   --app-text-muted: #718096;
   --app-border: #dde1e6;
   --app-font: "Montserrat", sans-serif;
+}
+
+body {
+  position: relative;
 }
 
 html, body {
@@ -80,7 +102,7 @@ body {
   border-top: 1px solid var(--app-border);
 }
 
-loading-overlay {
+app-loading-overlay {
   position: fixed;
   inset: 0;
   z-index: 1000;
@@ -181,6 +203,18 @@ loading-overlay {
   color: var(--app-text-muted);
   line-height: 0;
   transition: color 0.15s, border-color 0.15s;
+}
+
+.icon-muted {
+  display: none;
+}
+
+.mute-toggle--muted .icon-unmuted {
+  display: none;
+}
+
+.mute-toggle--muted .icon-muted {
+  display: block;
 }
 
 .loading-mute:hover {

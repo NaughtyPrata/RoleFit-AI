@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "extract": "node scripts/run_extraction.js",
+    "extract": "node scripts/effect.run_extraction.js",
     "server": "node server/index.js"
   },
   "dependencies": {

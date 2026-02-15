@@ -1,6 +1,6 @@
 "use strict";
 
-import { play as playMusic, stop as stopMusic } from "../scripts/midi_player.js";
+import { play as playMusic, stop as stopMusic } from "../scripts/effect.midi_player.js";
 
 const PIPELINE_STEPS = [
   { key: "extraction", label: "Extracting CV data" },
@@ -80,16 +80,12 @@ class LoadingOverlay extends HTMLElement {
     if (!btn) return;
     btn.addEventListener("click", () => {
       this._muted = !this._muted;
-      const unmuted = btn.querySelector(".icon-unmuted");
-      const muted = btn.querySelector(".icon-muted");
       if (this._muted) {
         stopMusic();
-        unmuted.style.display = "none";
-        muted.style.display = "block";
+        btn.classList.add("mute-toggle--muted");
       } else {
         playMusic().catch(() => {});
-        unmuted.style.display = "block";
-        muted.style.display = "none";
+        btn.classList.remove("mute-toggle--muted");
       }
     });
   }
@@ -112,7 +108,7 @@ class LoadingOverlay extends HTMLElement {
           <ul class="loading-steps"></ul>
           <button class="loading-mute" title="Toggle music">
             <svg class="icon-unmuted" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-            <svg class="icon-muted" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+            <svg class="icon-muted" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
           </button>
         </div>
       </div>
@@ -121,4 +117,4 @@ class LoadingOverlay extends HTMLElement {
   }
 }
 
-customElements.define("loading-overlay", LoadingOverlay);
+customElements.define("app-loading-overlay", LoadingOverlay);

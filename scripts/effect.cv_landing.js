@@ -1,5 +1,8 @@
 "use strict";
 
+import { log, showUserError } from "./effect.error.js";
+import { API_BASE, POLL_INTERVAL_MS, POLL_MAX_ATTEMPTS } from "./config.js";
+import { setCvReviewScores, clearCvReviewScores } from "./effect.state.js";
 import "../web-components/landing-nav.js";
 import "../web-components/landing-drop-zone.js";
 import "../web-components/landing-instructions.js";
@@ -34,7 +37,7 @@ document.addEventListener("DOMContentLoaded", () => {
   btn?.addEventListener("click", async () => {
     if (!cvDrop?.file || !jdDrop?.file) return;
 
-    const instructions = document.querySelector("landing-instructions")?.value || "";
+    const instructions = document.querySelector("app-landing-instructions")?.value || "";
     const form = new FormData();
     form.append("cv", cvDrop.file);
     form.append("jd", jdDrop.file);
@@ -45,11 +48,11 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.textContent = "Processing...";
 
     try {
-      const res = await fetch("/api/upload", { method: "POST", body: form });
+      const res = await fetch(`${API_BASE}/upload`, { method: "POST", body: form });
       const data = await res.json();
 
       if (!data.ok) {
-        alert(data.error || "Upload failed");
+        showUserError(data.error || "Upload failed");
         btn.disabled = false;
         btn.textContent = "Generate CV";
         return;
@@ -59,7 +62,8 @@ document.addEventListener("DOMContentLoaded", () => {
       overlay.setStep("extraction");
       await pollStatus(overlay, btn);
     } catch (err) {
-      alert("Upload failed: " + err.message);
+      log("effect.cv_landing", "Upload failed", err);
+      showUserError("Upload failed: " + (err instanceof Error ? err.message : String(err)));
       btn.disabled = false;
       btn.textContent = "Generate CV";
     }
@@ -67,11 +71,10 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 async function pollStatus(overlay, btn) {
-  const maxAttempts = 120;
-  for (let i = 0; i < maxAttempts; i++) {
-    await new Promise((r) => setTimeout(r, 2000));
+  for (let i = 0; i < POLL_MAX_ATTEMPTS; i++) {
+    await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
     try {
-      const res = await fetch("/api/status");
+      const res = await fetch(`${API_BASE}/status`);
       const data = await res.json();
 
       if (data.step) {
@@ -81,7 +84,7 @@ async function pollStatus(overlay, btn) {
       if (data.status === "complete" && data.variant_id) {
         overlay.setComplete();
         if (data.scores) {
-          sessionStorage.setItem("cv_review_scores", JSON.stringify(data.scores));
+          setCvReviewScores(data.scores);
         }
         await new Promise((r) => setTimeout(r, 600));
         window.location.href = `/cv-review.html?variant_id=${data.variant_id}`;

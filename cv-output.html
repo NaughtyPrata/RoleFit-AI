@@ -4,7 +4,10 @@
   <!-- No inline or internal CSS styles are allowed. -->
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CV Generator</title>
+  <title>CV Output — CV Generator</title>
+  <meta name="description" content="Export your tailored CV as PDF." />
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" href="/favicon.ico" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -13,17 +16,20 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
 
+  <div id="main-content">
   <div class="cv-viewport-wrapper" id="viewport-wrapper">
-    <cv-canvas id="cv-canvas"></cv-canvas>
+    <app-cv-canvas id="cv-canvas"></app-cv-canvas>
   </div>
 
   <div class="cv-toolbar" id="toolbar">
     <button id="btn-export-pdf">Export PDF</button>
   </div>
+  </div>
 
-  <script type="module" src="/scripts/cv_viewport.js"></script>
-  <script type="module" src="/scripts/cv_dummy_data.js"></script>
+  <script type="module" src="/scripts/effect.cv_viewport.js"></script>
+  <script type="module" src="/scripts/effect.cv_dummy_data.js"></script>
 
 </body>
 </html>

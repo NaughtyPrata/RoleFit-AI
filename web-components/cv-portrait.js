@@ -42,4 +42,4 @@ class CvPortrait extends HTMLElement {
   }
 }
 
-customElements.define("cv-portrait", CvPortrait);
+customElements.define("app-cv-portrait", CvPortrait);

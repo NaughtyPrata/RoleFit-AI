@@ -23,4 +23,4 @@ class LandingFooter extends HTMLElement {
   }
 }
 
-customElements.define("landing-footer", LandingFooter);
+customElements.define("app-landing-footer", LandingFooter);

@@ -35,4 +35,4 @@ class CvTopbar extends HTMLElement {
   }
 }
 
-customElements.define("cv-topbar", CvTopbar);
+customElements.define("app-cv-topbar", CvTopbar);

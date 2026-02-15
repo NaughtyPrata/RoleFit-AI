@@ -1,7 +1,7 @@
 "use strict";
 
-const CV_WIDTH = 1280;
-const CV_HEIGHT = 720;
+import { log } from "./effect.error.js";
+import { CV_WIDTH, CV_HEIGHT } from "./config.js";
 
 function scaleCanvas() {
   const canvas = document.getElementById("cv-canvas");
@@ -49,7 +49,7 @@ async function exportPdf() {
     pdf.addImage(imgData, "JPEG", 0, 0, CV_WIDTH, CV_HEIGHT);
     pdf.save(`${window.__cvSlug || "cv-output"}-cv.pdf`);
   } catch (err) {
-    console.error("PDF export failed:", err);
+    log("effect.cv_viewport", "PDF export failed", err);
   } finally {
     toolbar.style.display = "flex";
     btn.disabled = false;

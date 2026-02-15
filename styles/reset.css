@@ -18,7 +18,7 @@ ul, ol {
   list-style: none;
 }
 
-cv-canvas, cv-topbar, cv-portrait, cv-stats, cv-certs, cv-domains,
-cv-description, cv-competencies, cv-projects, cv-footer {
+app-cv-canvas, app-cv-topbar, app-cv-portrait, app-cv-stats, app-cv-certs, app-cv-domains,
+app-cv-description, app-cv-competencies, app-cv-projects, app-cv-footer {
   display: block;
 }

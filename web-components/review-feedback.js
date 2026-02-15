@@ -34,4 +34,4 @@ class ReviewFeedback extends HTMLElement {
   }
 }
 
-customElements.define("review-feedback", ReviewFeedback);
+customElements.define("app-review-feedback", ReviewFeedback);

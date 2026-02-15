@@ -1,15 +1,5 @@
 "use strict";
 
-import "./cv-topbar.js";
-import "./cv-portrait.js";
-import "./cv-stats.js";
-import "./cv-certs.js";
-import "./cv-domains.js";
-import "./cv-description.js";
-import "./cv-competencies.js";
-import "./cv-projects.js";
-import "./cv-footer.js";
-
 /**
  * cv-canvas
  * Orchestrator component that builds the full CV layout.
@@ -40,39 +30,39 @@ class CvCanvas extends HTMLElement {
     const { profile, rewrite, config } = this._data;
 
     this.innerHTML = `
-      <cv-topbar title="${rewrite.header_title}"></cv-topbar>
+      <app-cv-topbar title="${rewrite.header_title}"></app-cv-topbar>
 
       <div class="cv-body">
         <aside class="cv-left">
-          <cv-portrait
+          <app-cv-portrait
             src="${profile.portrait_url}"
             name="${profile.name}"
             department="${profile.department}">
-          </cv-portrait>
-          <cv-stats></cv-stats>
-          <cv-certs></cv-certs>
-          <cv-domains></cv-domains>
+          </app-cv-portrait>
+          <app-cv-stats></app-cv-stats>
+          <app-cv-certs></app-cv-certs>
+          <app-cv-domains></app-cv-domains>
         </aside>
 
         <main class="cv-right">
-          <cv-description text="${rewrite.description}"></cv-description>
-          <cv-competencies></cv-competencies>
-          <cv-projects></cv-projects>
+          <app-cv-description text="${rewrite.description}"></app-cv-description>
+          <app-cv-competencies></app-cv-competencies>
+          <app-cv-projects></app-cv-projects>
         </main>
       </div>
 
-      <cv-footer
+      <app-cv-footer
         logo="${config.logo_url}"
         text="${config.confidential_text}">
-      </cv-footer>
+      </app-cv-footer>
     `;
 
-    this.querySelector("cv-stats").setData(rewrite.experience_stats);
-    this.querySelector("cv-certs").setData(rewrite.certifications || []);
-    this.querySelector("cv-domains").setData(rewrite.domains || []);
-    this.querySelector("cv-competencies").setData(rewrite.competencies);
-    this.querySelector("cv-projects").setData(rewrite.projects);
+    this.querySelector("app-cv-stats").setData(rewrite.experience_stats);
+    this.querySelector("app-cv-certs").setData(rewrite.certifications || []);
+    this.querySelector("app-cv-domains").setData(rewrite.domains || []);
+    this.querySelector("app-cv-competencies").setData(rewrite.competencies);
+    this.querySelector("app-cv-projects").setData(rewrite.projects);
   }
 }
 
-customElements.define("cv-canvas", CvCanvas);
+customElements.define("app-cv-canvas", CvCanvas);

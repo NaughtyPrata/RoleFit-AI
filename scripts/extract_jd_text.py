@@ -14,7 +14,7 @@ from pathlib import Path
 import pdfplumber
 
 
-def extract_text_from_pdf(pdf_path):
+def extract_text_from_pdf(pdf_path: str | Path) -> str:
     pdf_path = Path(pdf_path)
 
     if not pdf_path.exists():
@@ -32,7 +32,7 @@ def extract_text_from_pdf(pdf_path):
     return "\n\n".join(pages_text)
 
 
-def main():
+def main() -> None:
     if len(sys.argv) < 2:
         print("Usage: python extract_jd_text.py <pdf_file> [output_file]", file=sys.stderr)
         sys.exit(1)

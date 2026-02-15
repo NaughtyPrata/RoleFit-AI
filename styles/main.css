@@ -1,3 +1,4 @@
+@import "./common.css";
 @import "./reset.css";
 @import "./tokens.css";
 @import "./atoms/typography.css";

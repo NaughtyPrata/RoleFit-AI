@@ -85,4 +85,4 @@ class ReviewContent extends HTMLElement {
   }
 }
 
-customElements.define("review-content", ReviewContent);
+customElements.define("app-review-content", ReviewContent);

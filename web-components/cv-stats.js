@@ -40,4 +40,4 @@ class CvStats extends HTMLElement {
   }
 }
 
-customElements.define("cv-stats", CvStats);
+customElements.define("app-cv-stats", CvStats);

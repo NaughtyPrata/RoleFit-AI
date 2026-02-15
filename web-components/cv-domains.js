@@ -36,4 +36,4 @@ class CvDomains extends HTMLElement {
   }
 }
 
-customElements.define("cv-domains", CvDomains);
+customElements.define("app-cv-domains", CvDomains);

@@ -1,11 +1,14 @@
 "use strict";
 
+import { log, showUserError } from "./effect.error.js";
+import { API_BASE } from "./config.js";
+import { getCvReviewScores, clearCvReviewScores } from "./effect.state.js";
 import "../web-components/landing-nav.js";
 import "../web-components/landing-footer.js";
 import "../web-components/review-score-card.js";
 import "../web-components/review-content.js";
 import "../web-components/review-feedback.js";
-import { dummyRewrite } from "./dummy_review_data.js";
+import { dummyRewrite } from "./pure.dummy_review_data.js";
 
 function getVariantId() {
   const params = new URLSearchParams(window.location.search);
@@ -16,7 +19,7 @@ function renderScores(scores) {
   const scoresContainer = document.getElementById("review-scores");
   scoresContainer.innerHTML = "";
   scores.forEach((s) => {
-    const card = document.createElement("review-score-card");
+    const card = document.createElement("app-review-score-card");
     card.setAttribute("score", s.score);
     card.setAttribute("label", s.label);
     card.setAttribute("model", s.model);
@@ -29,7 +32,7 @@ function renderScoresLoading() {
   const scoresContainer = document.getElementById("review-scores");
   scoresContainer.innerHTML = "";
   ["Relevance", "Narrative", "Accuracy"].forEach((label) => {
-    const card = document.createElement("review-score-card");
+    const card = document.createElement("app-review-score-card");
     card.setAttribute("score", "...");
     card.setAttribute("label", label);
     card.setAttribute("model", "Judging...");
@@ -40,26 +43,26 @@ function renderScoresLoading() {
 
 async function loadVariant(variantId) {
   try {
-    const res = await fetch(`/api/result?variant_id=${variantId}`);
+    const res = await fetch(`${API_BASE}/result?variant_id=${variantId}`);
     const data = await res.json();
     if (data.ok && data.variant_json && Object.keys(data.variant_json).length > 0) {
       return data.variant_json;
     }
   } catch (err) {
-    console.error("Failed to load variant:", err);
+    log("effect.cv_review", "Failed to load variant", err);
   }
   return null;
 }
 
 async function loadReviewScores(variantId) {
   try {
-    const res = await fetch(`/api/review?variant_id=${variantId}`);
+    const res = await fetch(`${API_BASE}/review?variant_id=${variantId}`);
     const data = await res.json();
     if (data.ok && data.scores) {
       return data.scores;
     }
   } catch (err) {
-    console.error("Failed to load review scores:", err);
+    log("effect.cv_review", "Failed to load review scores", err);
   }
   return null;
 }
@@ -68,10 +71,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   const variantId = getVariantId();
   const content = document.getElementById("review-content");
 
-  const cachedScores = sessionStorage.getItem("cv_review_scores");
+  const cachedScores = getCvReviewScores();
   if (cachedScores) {
-    renderScores(JSON.parse(cachedScores));
-    sessionStorage.removeItem("cv_review_scores");
+    renderScores(cachedScores);
+    clearCvReviewScores();
   } else {
     renderScoresLoading();
   }
@@ -102,7 +105,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     try {
-      const res = await fetch("/api/regenerate", {
+      const res = await fetch(`${API_BASE}/regenerate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ variant_id: variantId, feedback }),
@@ -115,8 +118,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (scores) renderScores(scores);
       }
     } catch (err) {
-      console.error("Regenerate failed:", err);
-      alert("Regeneration failed: " + err.message);
+      log("effect.cv_review", "Regenerate failed", err);
+      showUserError("Regeneration failed: " + (err instanceof Error ? err.message : String(err)));
     } finally {
       if (btn) {
         btn.disabled = false;

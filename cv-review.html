@@ -1,32 +1,37 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <!-- No inline or internal CSS styles are allowed. -->
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Review — CV Generator</title>
+  <meta name="description" content="Review and refine your AI-generated CV before export." />
+  <meta name="robots" content="index, follow" />
+  <link rel="icon" href="/favicon.ico" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles/review.css" />
 </head>
 <body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
 
-  <landing-nav
+  <app-landing-nav
     logo="/images/branding/temus_logo_normal.svg"
     title="CV Generator"
     back-href="/"
     step="Review &amp; Refine"
-  ></landing-nav>
+  ></app-landing-nav>
 
   <div class="review-scores" id="review-scores"></div>
 
-  <main class="review-body">
-    <review-content id="review-content"></review-content>
-    <review-feedback></review-feedback>
+  <main class="review-body" id="main-content">
+    <app-review-content id="review-content"></app-review-content>
+    <app-review-feedback></app-review-feedback>
   </main>
 
-  <landing-footer text="Temus Human-Centered Computing @ 2026"></landing-footer>
+  <app-landing-footer text="Temus Human-Centered Computing @ 2026"></app-landing-footer>
 
-  <script type="module" src="/scripts/cv_review.js"></script>
+  <script type="module" src="/scripts/effect.cv_review.js"></script>
 </body>
 </html>

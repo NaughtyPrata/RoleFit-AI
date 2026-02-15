@@ -36,4 +36,4 @@ class CvCerts extends HTMLElement {
   }
 }
 
-customElements.define("cv-certs", CvCerts);
+customElements.define("app-cv-certs", CvCerts);

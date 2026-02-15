@@ -44,4 +44,4 @@ class CvProjects extends HTMLElement {
   }
 }
 
-customElements.define("cv-projects", CvProjects);
+customElements.define("app-cv-projects", CvProjects);

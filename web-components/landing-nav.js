@@ -38,4 +38,4 @@ class LandingNav extends HTMLElement {
   }
 }
 
-customElements.define("landing-nav", LandingNav);
+customElements.define("app-landing-nav", LandingNav);

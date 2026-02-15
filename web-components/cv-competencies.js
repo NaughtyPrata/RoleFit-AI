@@ -53,4 +53,4 @@ class CvCompetencies extends HTMLElement {
   }
 }
 
-customElements.define("cv-competencies", CvCompetencies);
+customElements.define("app-cv-competencies", CvCompetencies);

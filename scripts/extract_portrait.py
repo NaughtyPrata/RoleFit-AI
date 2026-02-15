@@ -14,14 +14,14 @@ from pptx import Presentation
 from PIL import Image
 
 
-def extract_portrait(pptx_path, output_path):
+def extract_portrait(pptx_path: str | Path, output_path: str | Path) -> None:
     prs = Presentation(pptx_path)
 
     for slide in prs.slides:
         for shape in slide.shapes:
             try:
                 img = shape.image
-            except Exception:
+            except (AttributeError, KeyError, TypeError):
                 continue
 
             blob = img.blob

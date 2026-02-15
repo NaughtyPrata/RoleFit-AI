@@ -1,5 +1,16 @@
 "use strict";
 
+import { log } from "./effect.error.js";
+import { API_BASE } from "./config.js";
+import "../web-components/cv-topbar.js";
+import "../web-components/cv-portrait.js";
+import "../web-components/cv-stats.js";
+import "../web-components/cv-certs.js";
+import "../web-components/cv-domains.js";
+import "../web-components/cv-description.js";
+import "../web-components/cv-competencies.js";
+import "../web-components/cv-projects.js";
+import "../web-components/cv-footer.js";
 import "../web-components/cv-canvas.js";
 
 const dummyProfile = {
@@ -70,11 +81,11 @@ const dummyConfig = {
 
 async function loadRenderData(variantId) {
   try {
-    const res = await fetch(`/api/render?variant_id=${variantId}`);
+    const res = await fetch(`${API_BASE}/render?variant_id=${variantId}`);
     const data = await res.json();
     if (data.ok) return data;
   } catch (err) {
-    console.error("Failed to load render data:", err);
+    log("effect.cv_dummy_data", "Failed to load render data", err);
   }
   return null;
 }
