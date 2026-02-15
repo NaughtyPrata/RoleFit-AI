@@ -226,7 +226,7 @@ app.get("/api/render", (req, res) => {
 
   const config = {
     logo_url: "/images/branding/temus_logo_reversed.svg",
-    confidential_text: "Confidential \u2014 Property of Temus Pte Ltd \u00A9 2026",
+    confidential_text: "Confidential \u2014 Temus Resource Management Office @ 2026",
   };
 
   const TAG_CATEGORIES = ["design", "research", "delivery", "engineering", "tools"];

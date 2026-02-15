@@ -279,17 +279,16 @@ async function executeAgent(agent, inputData) {
 }
 
 const GROQ_MODEL = "meta-llama/llama-3.3-70b-instruct";
-const PROJECT_FIX_MAX_ATTEMPTS = 10;
+const FIELD_FIX_MAX_ATTEMPTS = 10;
 
-async function fixProjectDescription(index, text, minLength, maxLength) {
+async function fixTextField(tag, text, minLength, maxLength) {
   const tooLong = maxLength !== Infinity && text.length > maxLength;
   const tooShort = minLength > 0 && text.length < minLength;
   if (!tooLong && !tooShort) return text;
 
-  const tag = `[groq-project-${index}]`;
   let current = text;
 
-  for (let i = 0; i < PROJECT_FIX_MAX_ATTEMPTS; i++) {
+  for (let i = 0; i < FIELD_FIX_MAX_ATTEMPTS; i++) {
     const over = maxLength !== Infinity && current.length > maxLength;
     const under = current.length < minLength;
     const diff = over ? current.length - maxLength : minLength - current.length;
@@ -345,46 +344,74 @@ async function fixProjectDescription(index, text, minLength, maxLength) {
     }
   }
 
-  console.warn(`${tag} GAVE UP after ${PROJECT_FIX_MAX_ATTEMPTS} attempts: ${text.length} → ${current.length} chars`);
+  console.warn(`${tag} GAVE UP after ${FIELD_FIX_MAX_ATTEMPTS} attempts: ${text.length} → ${current.length} chars`);
   return current;
 }
 
-async function fixProjectHighlights(output, schema) {
-  if (!Array.isArray(output.projects)) return output;
-  const projSchema = schema.properties?.projects?.items;
-  if (!projSchema?.properties?.description) return output;
-
-  const descRule = projSchema.properties.description;
-  const minLen = descRule.minLength || 0;
-  const maxLen = descRule.maxLength || Infinity;
-
-  const projects = output.projects.map((p) => ({ ...p }));
+async function fixOverflowFields(output, schema) {
+  const result = { ...output };
   const tasks = [];
 
-  projects.forEach((p, i) => {
-    if (p.title === "NONE" || p.description === "NONE") return;
-    const len = p.description.length;
-    const needsFix = (minLen > 0 && len < minLen) || (maxLen !== Infinity && len > maxLen);
-    if (needsFix) {
-      tasks.push({ index: i, text: p.description, minLength: minLen, maxLength: maxLen });
+  const descRule = schema.properties?.description;
+  if (descRule && typeof result.description === "string") {
+    const len = result.description.length;
+    const min = descRule.minLength || 0;
+    const max = descRule.maxLength || Infinity;
+    if ((min > 0 && len < min) || (max !== Infinity && len > max)) {
+      tasks.push({ field: "description", tag: "[groq-description]", text: result.description, min, max });
+    }
+  }
+
+  const narRule = schema.properties?.competencies?.properties?.narrative;
+  if (narRule && result.competencies?.narrative) {
+    const len = result.competencies.narrative.length;
+    const min = narRule.minLength || 0;
+    const max = narRule.maxLength || Infinity;
+    if ((min > 0 && len < min) || (max !== Infinity && len > max)) {
+      tasks.push({ field: "narrative", tag: "[groq-narrative]", text: result.competencies.narrative, min, max });
+    }
+  }
+
+  if (Array.isArray(result.projects)) {
+    const projSchema = schema.properties?.projects?.items;
+    const descProjRule = projSchema?.properties?.description;
+    if (descProjRule) {
+      const minLen = descProjRule.minLength || 0;
+      const maxLen = descProjRule.maxLength || Infinity;
+      result.projects = result.projects.map((p) => ({ ...p }));
+      result.projects.forEach((p, i) => {
+        if (p.title === "NONE" || p.description === "NONE") return;
+        const len = p.description.length;
+        if ((minLen > 0 && len < minLen) || (maxLen !== Infinity && len > maxLen)) {
+          tasks.push({ field: `project-${i}`, tag: `[groq-project-${i}]`, text: p.description, min: minLen, max: maxLen });
+        }
+      });
+    }
+  }
+
+  if (tasks.length === 0) {
+    console.log("[groq] All fields within range");
+    return result;
+  }
+
+  console.log(`[groq] Fixing ${tasks.length} field(s) in parallel: ${tasks.map((t) => t.field).join(", ")}`);
+  const fixed = await Promise.all(
+    tasks.map((t) => fixTextField(t.tag, t.text, t.min, t.max))
+  );
+
+  fixed.forEach((newText, i) => {
+    const t = tasks[i];
+    if (t.field === "description") {
+      result.description = newText;
+    } else if (t.field === "narrative") {
+      result.competencies = { ...result.competencies, narrative: newText };
+    } else if (t.field.startsWith("project-")) {
+      const idx = parseInt(t.field.split("-")[1], 10);
+      result.projects[idx].description = newText;
     }
   });
 
-  if (tasks.length === 0) {
-    console.log("[groq] All project descriptions within range");
-    return output;
-  }
-
-  console.log(`[groq] Fixing ${tasks.length} project description(s) in parallel...`);
-  const results = await Promise.all(
-    tasks.map((t) => fixProjectDescription(t.index, t.text, t.minLength, t.maxLength))
-  );
-
-  results.forEach((newText, i) => {
-    projects[tasks[i].index].description = newText;
-  });
-
-  return { ...output, projects };
+  return result;
 }
 
-export { executeAgent, loadPrompt, loadSchema, validateOutput, fixProjectHighlights, checkConstraints };
+export { executeAgent, loadPrompt, loadSchema, validateOutput, fixOverflowFields, checkConstraints };

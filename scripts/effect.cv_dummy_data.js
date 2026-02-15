@@ -80,7 +80,7 @@ const dummyRewrite = {
 
 const dummyConfig = {
   logo_url: "/images/branding/temus_logo_reversed.svg",
-  confidential_text: "Confidential \u2014 Property of Temus Pte Ltd \u00A9 2026",
+  confidential_text: "Confidential \u2014 Temus Resource Management Office @ 2026",
 };
 
 async function loadRenderData(variantId) {

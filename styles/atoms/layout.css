@@ -71,7 +71,7 @@
   flex-shrink: 0;
   background: var(--color-primary);
   margin: 0 -48px;
-  padding: var(--space-sm) 48px;
+  padding: var(--space-md) 48px;
   width: calc(100% + 96px);
   display: flex;
   align-items: center;
@@ -87,4 +87,5 @@
   font-family: var(--font-body);
   font-size: var(--fs-xs);
   color: rgba(255, 255, 255, 0.6);
+  white-space: nowrap;
 }

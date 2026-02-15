@@ -31,6 +31,20 @@ async function exportPdf() {
 
   await new Promise((r) => setTimeout(r, 500));
 
+  const svgImages = el.querySelectorAll('img[src$=".svg"]');
+  const originals = [];
+  for (const img of svgImages) {
+    try {
+      const res = await fetch(img.src);
+      const svgText = await res.text();
+      const encoded = btoa(unescape(encodeURIComponent(svgText)));
+      originals.push({ img, src: img.src });
+      img.src = `data:image/svg+xml;base64,${encoded}`;
+      await new Promise((r) => { img.onload = r; img.onerror = r; });
+    } catch { originals.push(null); }
+  }
+  await new Promise((r) => setTimeout(r, 200));
+
   try {
     const canvas = await html2canvas(el, {
       scale: 2,
@@ -55,6 +69,9 @@ async function exportPdf() {
   } catch (err) {
     log("effect.cv_viewport", "PDF export failed", err);
   } finally {
+    for (const entry of originals) {
+      if (entry) entry.img.src = entry.src;
+    }
     toolbar.style.display = "flex";
     btn.disabled = false;
     btn.textContent = "Export PDF";

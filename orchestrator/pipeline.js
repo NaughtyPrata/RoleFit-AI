@@ -7,7 +7,7 @@
 import { readFileSync, readdirSync, renameSync, existsSync, mkdirSync } from "fs";
 import { resolve, join } from "path";
 import { loadRegistry, getAgent } from "./registry_loader.js";
-import { executeAgent, fixProjectHighlights, checkConstraints, loadSchema } from "./agent_executor.js";
+import { executeAgent, fixOverflowFields, checkConstraints, loadSchema } from "./agent_executor.js";
 import { convertPptxToImages } from "./pptx_converter.js";
 import {
   insertMasterProfile,
@@ -215,9 +215,9 @@ async function runRewritePipeline(variantId, instructions = "", feedback = "", p
   const rewriteResult = await executeAgent(rewriterAgent, inputData);
   console.log("Step 1 complete: CV content rewritten");
 
-  console.log("Step 2: Fixing project highlight lengths via Groq...");
+  console.log("Step 2: Fixing overflow fields via Groq...");
   const schema = loadSchema("schemas/cv_rewriter_output.schema.json");
-  let finalData = await fixProjectHighlights(rewriteResult.data, schema);
+  let finalData = await fixOverflowFields(rewriteResult.data, schema);
 
   console.log("Step 3: Saving rewritten content...");
   updateVariantJson(variantId, finalData);
