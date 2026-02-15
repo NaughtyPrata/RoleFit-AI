@@ -1,3 +1,7 @@
+/**
+ * effect.cv_landing
+ * Handles file uploads, gender selection, and pipeline polling on the landing page.
+ */
 "use strict";
 
 import { log, showUserError } from "./effect.error.js";

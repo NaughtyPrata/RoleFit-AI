@@ -1,3 +1,7 @@
+/**
+ * effect.cv_review
+ * Loads variant data and review scores, handles regeneration and accept actions.
+ */
 "use strict";
 
 import { log, showUserError } from "./effect.error.js";

@@ -1,9 +1,13 @@
+/**
+ * pptx_converter
+ * Converts PPTX files to slide images via Python subprocess.
+ */
 "use strict";
 
 import { execFile } from "child_process";
 import { resolve } from "path";
 
-const SCRIPT_PATH = resolve("scripts/convert_pptx_to_images.py");
+const SCRIPT_PATH = resolve("scripts/effect_convert_pptx_to_images.py");
 const VENV_PYTHON = resolve("venv/bin/python3");
 
 function convertPptxToImages(pptxPath, outputDir, jobId) {

@@ -1,3 +1,7 @@
+/**
+ * effect.cv_dummy_data
+ * Loads CV render data from API or falls back to dummy data for cv-output page.
+ */
 "use strict";
 
 import { log } from "./effect.error.js";

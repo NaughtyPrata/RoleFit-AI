@@ -1,3 +1,7 @@
+/**
+ * effect.midi_player
+ * Plays MIDI files through Web Audio API with piano soundfont and reverb.
+ */
 "use strict";
 
 import MidiPlayer from "midi-player-js";

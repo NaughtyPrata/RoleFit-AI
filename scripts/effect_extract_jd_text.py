@@ -4,7 +4,7 @@ JD PDF Text Extractor
 Extracts plain text from a PDF job description using pdfplumber.
 
 Usage:
-    python scripts/extract_jd_text.py <pdf_file_path> [output_file_path]
+    python scripts/effect_extract_jd_text.py <pdf_file_path> [output_file_path]
 
 If output_file_path is omitted, prints to stdout.
 """
@@ -12,13 +12,14 @@ If output_file_path is omitted, prints to stdout.
 import sys
 from pathlib import Path
 import pdfplumber
+from effect_error import error, info
 
 
 def extract_text_from_pdf(pdf_path: str | Path) -> str:
     pdf_path = Path(pdf_path)
 
     if not pdf_path.exists():
-        print(f"Error: File not found: {pdf_path}", file=sys.stderr)
+        error("effect_extract_jd_text", "extract_text_from_pdf", "File not found", str(pdf_path))
         sys.exit(1)
 
     pages_text = []

@@ -1,3 +1,7 @@
+/**
+ * db/index
+ * SQLite database layer for master profiles, slide extractions, and variants.
+ */
 "use strict";
 
 import Database from "better-sqlite3";

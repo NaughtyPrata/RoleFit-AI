@@ -1,9 +1,13 @@
+/**
+ * jd_extractor
+ * Extracts text from PDF job descriptions via Python subprocess.
+ */
 "use strict";
 
 import { execFile } from "child_process";
 import { resolve } from "path";
 
-const SCRIPT_PATH = resolve("scripts/extract_jd_text.py");
+const SCRIPT_PATH = resolve("scripts/effect_extract_jd_text.py");
 const VENV_PYTHON = resolve("venv/bin/python3");
 
 function extractJdText(pdfPath) {

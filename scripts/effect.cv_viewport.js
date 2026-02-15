@@ -1,3 +1,7 @@
+/**
+ * effect.cv_viewport
+ * Scales the CV canvas to fit the viewport and handles PDF export.
+ */
 "use strict";
 
 import { log } from "./effect.error.js";

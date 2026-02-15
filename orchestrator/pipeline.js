@@ -1,3 +1,7 @@
+/**
+ * pipeline
+ * Orchestrates extraction, tailoring, rewriting, and review pipelines for CV generation.
+ */
 "use strict";
 
 import { readFileSync, readdirSync, renameSync, existsSync, mkdirSync } from "fs";

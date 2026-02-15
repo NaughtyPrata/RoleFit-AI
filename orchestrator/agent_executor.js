@@ -1,3 +1,7 @@
+/**
+ * agent_executor
+ * Executes AI agents via OpenAI and OpenRouter APIs with schema validation and constraint retries.
+ */
 "use strict";
 
 import { readFileSync } from "fs";

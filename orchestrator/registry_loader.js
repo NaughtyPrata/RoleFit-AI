@@ -1,3 +1,7 @@
+/**
+ * registry_loader
+ * Loads and validates the agent registry from YAML configuration.
+ */
 "use strict";
 
 import { readFileSync } from "fs";

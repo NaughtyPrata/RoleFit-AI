@@ -214,14 +214,14 @@
 
 .btn-regenerate:hover {
   background: var(--app-accent);
-  color: #ffffff;
+  color: var(--app-surface);
 }
 
 .btn-accept {
   font-family: var(--app-font);
   font-size: 14px;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--app-surface);
   background: var(--app-primary);
   border: none;
   border-radius: 8px;

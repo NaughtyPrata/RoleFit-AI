@@ -1,3 +1,7 @@
+/**
+ * pure.dummy_review_data
+ * Static dummy data for CV review page development and fallback.
+ */
 "use strict";
 
 export const dummyScores = [

@@ -30,6 +30,12 @@
   --app-text: #2d3748;
   --app-text-muted: #718096;
   --app-border: #dde1e6;
+  --app-error: #dc2626;
+  --app-error-bg: #fef2f2;
+  --app-success: #16a34a;
+  --app-success-bg: #f0fdf4;
+  --app-overlay-bg: rgba(240, 242, 245, 0.92);
+  --app-shadow: rgba(0, 0, 0, 0.08);
   --app-font: "Montserrat", sans-serif;
 }
 
@@ -111,7 +117,7 @@ app-loading-overlay {
 .loading-backdrop {
   width: 100%;
   height: 100%;
-  background: rgba(240, 242, 245, 0.92);
+  background: var(--app-overlay-bg);
   backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
@@ -127,7 +133,7 @@ app-loading-overlay {
   flex-direction: column;
   align-items: center;
   gap: 24px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 8px 32px var(--app-shadow);
   min-width: 380px;
 }
 
@@ -142,7 +148,7 @@ app-loading-overlay {
 }
 
 .loading-message--error {
-  color: #dc2626;
+  color: var(--app-error);
 }
 
 .loading-steps {
@@ -164,7 +170,7 @@ app-loading-overlay {
 }
 
 .loading-step--done {
-  color: #16a34a;
+  color: var(--app-success);
 }
 
 .loading-step--active {

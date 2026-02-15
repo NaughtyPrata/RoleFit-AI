@@ -9,7 +9,7 @@ Requirements:
 - Python packages: pdf2image, Pillow
 
 Usage:
-    python scripts/convert_pptx_to_images.py <pptx_file_path> <output_dir>
+    python scripts/effect_convert_pptx_to_images.py <pptx_file_path> <output_dir>
 """
 
 import sys
@@ -19,6 +19,8 @@ from typing import TypedDict
 
 from pdf2image import convert_from_path
 import tempfile
+from config import CONFIG
+from effect_error import error, info
 
 
 class ConversionResult(TypedDict, total=False):
@@ -59,7 +61,7 @@ def convert_pptx_to_pdf(pptx_path: str | Path, output_dir: str | Path) -> Path |
             ],
             capture_output=True,
             text=True,
-            timeout=90
+            timeout=CONFIG.SOFFICE_TIMEOUT
         )
         
         if result.returncode != 0:
@@ -77,13 +79,13 @@ def convert_pptx_to_pdf(pptx_path: str | Path, output_dir: str | Path) -> Path |
         return pdf_path
         
     except subprocess.TimeoutExpired:
-        print("Error: LibreOffice conversion timed out (90s)")
+        error("effect_convert_pptx_to_images", "convert_pptx_to_pdf", f"LibreOffice conversion timed out ({CONFIG.SOFFICE_TIMEOUT}s)")
         return None
     except FileNotFoundError:
-        print("Error: LibreOffice not found. Install with: brew install libreoffice")
+        error("effect_convert_pptx_to_images", "convert_pptx_to_pdf", "LibreOffice not found. Install with: brew install libreoffice")
         return None
     except OSError as e:
-        print(f"Error during PPTX conversion: {e}")
+        error("effect_convert_pptx_to_images", "convert_pptx_to_pdf", f"PPTX conversion failed: {e}")
         return None
 
 
@@ -140,8 +142,7 @@ def convert_pdf_to_images(
         return image_paths
         
     except (OSError, RuntimeError) as e:
-        print(f"Error converting PDF to images: {e}")
-        print("Make sure poppler is installed: brew install poppler")
+        error("effect_convert_pptx_to_images", "convert_pdf_to_images", f"PDF to images failed: {e}. Make sure poppler is installed: brew install poppler")
         return []
 
 

@@ -1,3 +1,7 @@
+/**
+ * slug
+ * Generates unique URL-safe slugs from candidate names with auto-incrementing suffixes.
+ */
 "use strict";
 
 import { getDb } from "../db/index.js";

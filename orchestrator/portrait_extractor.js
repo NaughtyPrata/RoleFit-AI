@@ -1,9 +1,13 @@
+/**
+ * portrait_extractor
+ * Extracts portrait photos from PPTX files via Python subprocess.
+ */
 "use strict";
 
 import { execFile } from "child_process";
 import { resolve } from "path";
 
-const SCRIPT_PATH = resolve("scripts/extract_portrait.py");
+const SCRIPT_PATH = resolve("scripts/effect_extract_portrait.py");
 const VENV_PYTHON = resolve("venv/bin/python3");
 
 function extractPortrait(pptxPath, outputPath) {

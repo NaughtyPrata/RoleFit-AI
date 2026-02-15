@@ -1,3 +1,7 @@
+/**
+ * effect.run_extraction
+ * CLI entry point that runs the full CV extraction and tailoring pipeline.
+ */
 "use strict";
 
 import { readdirSync } from "fs";

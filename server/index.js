@@ -1,3 +1,7 @@
+/**
+ * server/index
+ * Express API server handling file uploads, pipeline execution, and CV data endpoints.
+ */
 "use strict";
 
 import "dotenv/config";
