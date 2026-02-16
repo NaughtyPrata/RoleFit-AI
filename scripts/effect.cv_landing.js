@@ -74,6 +74,34 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 });
 
+document.getElementById("tracker-btn")?.addEventListener("click", async () => {
+  const input = document.getElementById("tracker-input");
+  const result = document.getElementById("tracker-result");
+  const code = input.value.trim();
+  if (!code) return;
+
+  result.className = "tracker-result";
+  result.textContent = "Looking up...";
+
+  try {
+    const res = await fetch(`${API_BASE}/tracker?code=${encodeURIComponent(code)}`);
+    const data = await res.json();
+    if (data.ok) {
+      const date = new Date(data.generated_at + "Z").toLocaleDateString("en-SG", {
+        timeZone: "Asia/Singapore", year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
+      });
+      result.className = "tracker-result tracker-result--found";
+      result.textContent = `${data.candidate_name} — generated ${date}`;
+    } else {
+      result.className = "tracker-result tracker-result--error";
+      result.textContent = "No CV found for this reference code";
+    }
+  } catch {
+    result.className = "tracker-result tracker-result--error";
+    result.textContent = "Lookup failed — check server connection";
+  }
+});
+
 async function pollStatus(overlay, btn) {
   for (let i = 0; i < POLL_MAX_ATTEMPTS; i++) {
     await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));

@@ -18,7 +18,7 @@ class CvFooter extends HTMLElement {
   }
 
   static get observedAttributes() {
-    return ["logo", "text"];
+    return ["logo", "text", "data-ref"];
   }
 
   attributeChangedCallback() {
@@ -28,12 +28,13 @@ class CvFooter extends HTMLElement {
   render() {
     const logo = this.getAttribute("logo") || "";
     const text = this.getAttribute("text") || "";
+    const ref = this.getAttribute("data-ref") || "";
     this.innerHTML = `
       <footer class="cv-footer">
         <div class="cv-footer-logo">
           <img src="${logo}" alt="Logo" />
         </div>
-        <div class="cv-footer-text">${text}</div>
+        <div class="cv-footer-text">${text}${ref ? `<span class="cv-footer-ref">${ref}</span>` : ""}</div>
       </footer>
     `;
   }

@@ -53,7 +53,8 @@ class CvCanvas extends HTMLElement {
 
       <app-cv-footer
         logo="${config.logo_url}"
-        text="${config.confidential_text}">
+        text="${config.confidential_text}"
+        data-ref="${config.tracker_code || ""}">
       </app-cv-footer>
     `;
 

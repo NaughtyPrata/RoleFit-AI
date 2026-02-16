@@ -12,7 +12,7 @@ import fs from "fs";
 import { fileURLToPath } from "url";
 import { runExtractionPipeline, runTailoringPipeline, runRewritePipeline, runReviewPipeline } from "../orchestrator/pipeline.js";
 import { extractJdText } from "../orchestrator/jd_extractor.js";
-import { getLatestVariant, getVariant, getMasterProfile } from "../db/index.js";
+import { getLatestVariant, getVariant, getMasterProfile, generateTracker, lookupTracker } from "../db/index.js";
 
 let currentJob = null;
 
@@ -224,9 +224,13 @@ app.get("/api/render", (req, res) => {
     portrait_url: portraitRelative,
   };
 
+  const candidateName = profile.name;
+  const trackerCode = generateTracker(variant_id, candidateName);
+
   const config = {
     logo_url: "/images/branding/temus_logo_reversed.png",
     confidential_text: "Confidential \u2014 Temus Resource Management Office @ 2026",
+    tracker_code: trackerCode,
   };
 
   const TAG_CATEGORIES = ["design", "research", "delivery", "engineering", "tools"];
@@ -265,6 +269,23 @@ app.get("/api/review", async (req, res) => {
     console.error("[review] Error:", err);
     res.status(500).json({ ok: false, error: err.message });
   }
+});
+
+app.get("/api/tracker", (req, res) => {
+  const { code } = req.query;
+  if (!code) {
+    return res.status(400).json({ ok: false, error: "code is required" });
+  }
+  const result = lookupTracker(code.toUpperCase());
+  if (!result) {
+    return res.status(404).json({ ok: false, error: "Tracker code not found" });
+  }
+  res.json({
+    ok: true,
+    candidate_name: result.candidate_name,
+    generated_at: result.created_at,
+    tracker_code: result.tracker_code,
+  });
 });
 
 app.use((err, req, res, _next) => {

@@ -7,7 +7,7 @@
 import Database from "better-sqlite3";
 import { readFileSync } from "fs";
 import { resolve } from "path";
-import { randomUUID } from "crypto";
+import { randomUUID, createHmac } from "crypto";
 
 const DB_PATH = resolve("cv_generator.db");
 const SCHEMA_PATH = resolve("schemas/database.sql");
@@ -19,6 +19,14 @@ function getDb() {
     db = new Database(DB_PATH);
     db.pragma("journal_mode = WAL");
     db.pragma("foreign_keys = ON");
+
+    const tableExists = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='variants'").get();
+    if (tableExists) {
+      const cols = db.prepare("PRAGMA table_info(variants)").all();
+      if (!cols.some((c) => c.name === "tracker_code")) {
+        db.exec("ALTER TABLE variants ADD COLUMN tracker_code TEXT");
+      }
+    }
 
     const schema = readFileSync(SCHEMA_PATH, "utf-8");
     db.exec(schema);
@@ -138,6 +146,29 @@ function updateSlideImagePaths(masterProfileId, oldDir, newDir) {
   }
 }
 
+function generateTracker(variantId, candidateName) {
+  const secret = process.env.HMAC_SECRET;
+  if (!secret) return null;
+  const timestamp = new Date().toISOString();
+  const payload = `${timestamp}|${candidateName}|${variantId}`;
+  const hash = createHmac("sha256", secret).update(payload).digest("hex").slice(0, 12);
+  const code = `${hash.slice(0, 4)}-${hash.slice(4, 8)}-${hash.slice(8, 12)}`.toUpperCase();
+  getDb().prepare(
+    "UPDATE variants SET tracker_code = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?"
+  ).run(code, variantId);
+  return code;
+}
+
+function lookupTracker(trackerCode) {
+  const row = getDb().prepare(
+    `SELECT v.id, v.tracker_code, v.created_at, mp.candidate_name
+     FROM variants v
+     JOIN master_profiles mp ON mp.id = v.master_profile_id
+     WHERE v.tracker_code = ?`
+  ).get(trackerCode);
+  return row || null;
+}
+
 export {
   getDb,
   insertMasterProfile,
@@ -150,5 +181,7 @@ export {
   getLatestVariant,
   updateMasterProfilePaths,
   updateSlideImagePaths,
+  generateTracker,
+  lookupTracker,
   closeDb,
 };

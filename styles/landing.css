@@ -235,3 +235,87 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+.tracker-section {
+  max-width: 820px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 24px 32px;
+}
+
+.tracker-details {
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.tracker-summary {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--app-text-muted);
+  padding: 12px 16px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.tracker-summary:hover {
+  color: var(--app-primary);
+}
+
+.tracker-body {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px 14px;
+  flex-wrap: wrap;
+}
+
+.tracker-input {
+  font-family: var(--app-font);
+  font-size: 13px;
+  color: var(--app-text);
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  width: 180px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.tracker-input:focus {
+  border-color: var(--app-accent);
+}
+
+.tracker-btn {
+  font-family: var(--app-font);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--app-surface);
+  background: var(--app-primary);
+  border: none;
+  border-radius: 6px;
+  padding: 8px 18px;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.tracker-btn:hover {
+  opacity: 0.85;
+}
+
+.tracker-result {
+  font-size: 13px;
+  color: var(--app-text);
+  min-height: 20px;
+}
+
+.tracker-result--error {
+  color: var(--app-error);
+}
+
+.tracker-result--found {
+  color: var(--app-success);
+}

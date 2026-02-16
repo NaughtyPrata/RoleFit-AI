@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS variants (
   jd_parse_json TEXT NOT NULL, -- JSON blob matching jd_parse.schema.json
   fit_plan_json TEXT NOT NULL, -- JSON blob matching fit_plan.schema.json
   variant_json TEXT NOT NULL, -- Rewritten CV content as JSON
+  tracker_code TEXT,
   approved BOOLEAN DEFAULT 0,
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
@@ -40,4 +41,5 @@ CREATE TABLE IF NOT EXISTS slide_extractions (
 CREATE INDEX IF NOT EXISTS idx_variants_profile ON variants(master_profile_id);
 CREATE INDEX IF NOT EXISTS idx_slides_profile ON slide_extractions(master_profile_id);
 CREATE INDEX IF NOT EXISTS idx_variants_approved ON variants(approved);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_variants_tracker ON variants(tracker_code);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_profiles_slug ON master_profiles(slug);
