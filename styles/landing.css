@@ -176,6 +176,89 @@
   background: var(--app-primary);
 }
 
+.format-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.format-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--app-primary);
+}
+
+.format-toggle {
+  display: flex;
+  gap: 0;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.format-btn {
+  font-family: var(--app-font);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 8px 18px;
+  border: none;
+  background: var(--app-surface);
+  color: var(--app-text-muted);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.format-btn + .format-btn {
+  border-left: 1px solid var(--app-border);
+}
+
+.format-btn:hover {
+  background: var(--landing-drop-hover);
+}
+
+.format-btn--active {
+  background: var(--app-primary);
+  color: var(--app-surface);
+}
+
+.format-btn--active:hover {
+  background: var(--app-primary);
+}
+
+.manual-input-24014 {
+  padding: 20px;
+  background: var(--landing-drop-bg);
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+}
+
+.manual-input-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--app-primary);
+  margin-bottom: 16px;
+}
+
+.manual-input-grid {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 10px 16px;
+  align-items: center;
+}
+
+.manual-input-label {
+  font-size: 13px;
+  color: var(--app-text-muted);
+}
+
+.manual-input-field {
+  font-family: var(--app-font);
+  font-size: 14px;
+  padding: 8px 12px;
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
+}
+
 .instructions-section {
   display: flex;
   flex-direction: column;

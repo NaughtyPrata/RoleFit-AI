@@ -19,7 +19,21 @@ document.addEventListener("DOMContentLoaded", () => {
   const btn = document.getElementById("btn-generate");
   const overlay = document.getElementById("loading-overlay");
   const genderToggle = document.getElementById("gender-toggle");
+  const formatToggle = document.getElementById("format-toggle");
+  const manualInputSection = document.getElementById("manual-input-24014");
   let selectedGender = "female";
+  let selectedFormat = "standard";
+
+  formatToggle?.addEventListener("click", (e) => {
+    const btn = e.target.closest(".format-btn");
+    if (!btn) return;
+    formatToggle.querySelectorAll(".format-btn").forEach((b) => b.classList.remove("format-btn--active"));
+    btn.classList.add("format-btn--active");
+    selectedFormat = btn.dataset.value;
+    if (manualInputSection) {
+      manualInputSection.hidden = selectedFormat !== "24014";
+    }
+  });
 
   genderToggle?.addEventListener("click", (e) => {
     const btn = e.target.closest(".gender-btn");
@@ -47,6 +61,13 @@ document.addEventListener("DOMContentLoaded", () => {
     form.append("jd", jdDrop.file);
     form.append("instructions", instructions);
     form.append("gender", selectedGender);
+    form.append("format", selectedFormat);
+    if (selectedFormat === "24014") {
+      form.append("citizenship", document.getElementById("input-citizenship")?.value || "");
+      form.append("country_of_residence", document.getElementById("input-country")?.value || "");
+      form.append("email", document.getElementById("input-email")?.value || "");
+      form.append("phone", document.getElementById("input-phone")?.value || "");
+    }
 
     btn.disabled = true;
     btn.textContent = "Processing...";
@@ -119,7 +140,11 @@ async function pollStatus(overlay, btn) {
           setCvReviewScores(data.scores);
         }
         await new Promise((r) => setTimeout(r, 600));
-        window.location.href = `/cv-review.html?variant_id=${data.variant_id}`;
+        if (data.format === "24014") {
+          window.location.href = `/cv-output-24014.html?variant_id=${data.variant_id}`;
+        } else {
+          window.location.href = `/cv-review.html?variant_id=${data.variant_id}`;
+        }
         return;
       }
 

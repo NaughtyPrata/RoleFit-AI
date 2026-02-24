@@ -7,6 +7,7 @@ const PIPELINE_STEPS = [
   { key: "jd_parse", label: "Parsing job description" },
   { key: "tailoring", label: "Creating fit plan" },
   { key: "rewriting", label: "Rewriting CV content" },
+  { key: "assembling", label: "Assembling 24014 format" },
   { key: "judging", label: "AI judges reviewing CV" },
 ];
 

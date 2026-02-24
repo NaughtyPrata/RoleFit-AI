@@ -1,0 +1,168 @@
+/**
+ * format-24014
+ * GovTech 24014 layout — screen preview + print styles.
+ */
+@import "./common.css";
+
+.f24014-toolbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 24px;
+  background: var(--app-surface);
+  border-bottom: 1px solid var(--app-border);
+}
+
+.f24014-toolbar-btn {
+  font-family: var(--app-font);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 16px;
+  border-radius: 6px;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid var(--app-border);
+  background: var(--app-bg);
+  color: var(--app-text-muted);
+  transition: background 0.15s, color 0.15s;
+}
+
+.f24014-toolbar-btn:hover {
+  background: var(--app-primary);
+  color: var(--app-surface);
+  border-color: var(--app-primary);
+}
+
+.f24014-toolbar-btn--primary {
+  background: var(--app-accent);
+  color: #fff;
+  border-color: var(--app-accent);
+}
+
+.f24014-toolbar-btn--primary:hover {
+  background: #a32929;
+  border-color: #a32929;
+}
+
+.f24014-print-tip {
+  font-size: 12px;
+  color: var(--app-text-muted);
+  margin-left: 8px;
+}
+
+.f24014-doc {
+  margin-top: 60px;
+  padding: 40px;
+  max-width: 800px;
+  margin-left: auto;
+  margin-right: auto;
+  font-family: var(--app-font);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--app-text);
+}
+
+.f24014-section {
+  margin-bottom: 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.f24014-section:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.f24014-section-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--app-primary);
+  margin-bottom: 12px;
+}
+
+.f24014-field-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.f24014-field-label {
+  font-weight: 600;
+  min-width: 140px;
+}
+
+.f24014-field-value {
+  flex: 1;
+}
+
+.f24014-narrative {
+  margin-bottom: 16px;
+}
+
+.f24014-ul {
+  margin: 8px 0;
+  padding-left: 20px;
+}
+
+.f24014-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+}
+
+.f24014-table th,
+.f24014-table td {
+  border: 1px solid var(--app-border);
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.f24014-table th {
+  background: var(--app-bg);
+  font-weight: 600;
+}
+
+.f24014-category-header {
+  font-weight: 600;
+  margin-top: 16px;
+  margin-bottom: 6px;
+}
+
+.f24014-category-bullets {
+  padding-left: 20px;
+  margin-bottom: 12px;
+}
+
+@media print {
+  @page {
+    margin: 25mm;
+    /* Uncheck "Headers and footers" in print dialog to hide URL/date */
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .f24014-toolbar {
+    display: none !important;
+  }
+
+  .f24014-doc {
+    margin-top: 0;
+    padding: 20mm;
+    max-width: none;
+  }
+
+  .skip-link {
+    display: none !important;
+  }
+}

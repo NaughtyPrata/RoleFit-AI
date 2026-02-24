@@ -44,6 +44,28 @@
       ></app-landing-drop-zone>
     </div>
 
+    <div class="format-row">
+      <span class="format-label">Output format</span>
+      <div class="format-toggle" id="format-toggle">
+        <button class="format-btn format-btn--active" data-value="standard">Standard CV</button>
+        <button class="format-btn" data-value="24014">GovTech 24014</button>
+      </div>
+    </div>
+
+    <div class="manual-input-24014" id="manual-input-24014" hidden>
+      <h3 class="manual-input-title">Additional details (required for 24014)</h3>
+      <div class="manual-input-grid">
+        <label class="manual-input-label" for="input-citizenship">Citizenship</label>
+        <input class="manual-input-field" id="input-citizenship" type="text" placeholder="e.g. Singapore Citizen" />
+        <label class="manual-input-label" for="input-country">Country of residence</label>
+        <input class="manual-input-field" id="input-country" type="text" placeholder="e.g. Singapore" />
+        <label class="manual-input-label" for="input-email">Email</label>
+        <input class="manual-input-field" id="input-email" type="email" placeholder="consultant@example.com" />
+        <label class="manual-input-label" for="input-phone">Phone</label>
+        <input class="manual-input-field" id="input-phone" type="tel" placeholder="+65 9000 0000" />
+      </div>
+    </div>
+
     <div class="gender-row">
       <span class="gender-label">Gender</span>
       <div class="gender-toggle" id="gender-toggle">

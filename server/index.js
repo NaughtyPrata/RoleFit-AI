@@ -11,10 +11,11 @@ import path from "path";
 import fs from "fs";
 import { fileURLToPath } from "url";
 import { log, SEVERITY } from "./error.js";
+import { assemble24014 } from "../orchestrator/format_24014_assembler.js";
 import { runExtractionPipeline, runTailoringPipeline, runRewritePipeline, runReviewPipeline } from "../orchestrator/pipeline.js";
 import { extractJdText } from "../orchestrator/jd_extractor.js";
 import { buildCvDocx } from "../orchestrator/word_export.js";
-import { getLatestVariant, getVariant, getMasterProfile, generateTracker, lookupTracker } from "../db/index.js";
+import { getLatestVariant, getVariant, getMasterProfile, generateTracker, lookupTracker, updateVariantJson } from "../db/index.js";
 
 let currentJob = null;
 
@@ -83,17 +84,29 @@ app.post(
     const jdFile = req.files?.jd?.[0];
     const instructions = req.body?.instructions || "";
     const gender = req.body?.gender || "female";
+    const format = req.body?.format || "standard";
+    const manualInput = {
+      gender: req.body?.gender || "female",
+      citizenship: req.body?.citizenship || "",
+      country_of_residence: req.body?.country_of_residence || "",
+      email: req.body?.email || "",
+      phone: req.body?.phone || "",
+    };
 
     saveTextFile("instructions.txt", instructions);
     saveTextFile("gender.txt", gender);
+    saveTextFile("format.txt", format);
+    if (format === "24014") {
+      saveTextFile("manual_input.json", JSON.stringify(manualInput));
+    }
     clearFeedback();
 
     if (!cvFile || !jdFile) {
       return res.status(400).json({ ok: false, error: "Both CV (.pptx) and JD (.pdf) are required" });
     }
 
-    currentJob = { status: "processing", step: "extraction", variant_id: null, error: null };
-    res.json({ ok: true, status: "processing" });
+    currentJob = { status: "processing", step: "extraction", variant_id: null, error: null, format };
+    res.json({ ok: true, status: "processing", format });
 
     (async () => {
       const pipelineStart = Date.now();
@@ -115,23 +128,39 @@ app.post(
         const tailoring = await runTailoringPipeline(extraction.master_profile_id, jdText);
         timer("tailoring", t);
 
-        currentJob.step = "rewriting";
-        t = Date.now();
-        const genderInstruction = gender === "male" ? "The candidate is male. Use he/him pronouns." : "The candidate is female. Use she/her pronouns.";
-        const fullInstructions = `${genderInstruction}\n${instructions}`.trim();
-        await runRewritePipeline(tailoring.variant_id, fullInstructions, "");
-        timer("rewriting", t);
+        if (format === "24014") {
+          currentJob.step = "assembling";
+          t = Date.now();
+          const variant = getVariant(tailoring.variant_id);
+          const profile = getMasterProfile(variant.master_profile_id);
+          const assembled = assemble24014({
+            profile: profile.profile_json,
+            fitPlan: variant.fit_plan_json,
+            jdParse: variant.jd_parse_json,
+            manualInput,
+          });
+          updateVariantJson(tailoring.variant_id, assembled);
+          timer("assembling", t);
+          currentJob = { status: "complete", step: null, variant_id: tailoring.variant_id, format: "24014", error: null };
+        } else {
+          currentJob.step = "rewriting";
+          t = Date.now();
+          const genderInstruction = gender === "male" ? "The candidate is male. Use he/him pronouns." : "The candidate is female. Use she/her pronouns.";
+          const fullInstructions = `${genderInstruction}\n${instructions}`.trim();
+          await runRewritePipeline(tailoring.variant_id, fullInstructions, "");
+          timer("rewriting", t);
 
-        currentJob.step = "judging";
-        t = Date.now();
-        const scores = await runReviewPipeline(tailoring.variant_id);
-        timer("judging", t);
+          currentJob.step = "judging";
+          t = Date.now();
+          const scores = await runReviewPipeline(tailoring.variant_id);
+          timer("judging", t);
 
-        currentJob = { status: "complete", step: null, variant_id: tailoring.variant_id, scores, error: null };
+          currentJob = { status: "complete", step: null, variant_id: tailoring.variant_id, scores, format: "standard", error: null };
+        }
         timer("TOTAL pipeline", pipelineStart);
-        log("pipeline", `Complete. Variant: ${tailoring.variant_id}`, null, SEVERITY.INFO);
+        log("pipeline", `Complete. Variant: ${tailoring.variant_id} Format: ${currentJob.format}`, null, SEVERITY.INFO);
       } catch (err) {
-        currentJob = { status: "error", step: null, variant_id: null, error: err.message };
+        currentJob = { status: "error", step: null, variant_id: null, format, error: err.message };
         timer("FAILED at " + currentJob.step, pipelineStart);
         log("pipeline", "Pipeline failed", err);
       }
@@ -199,6 +228,27 @@ app.get("/api/result", (req, res) => {
     vj.projects = vj.projects.filter((p) => p.title !== "NONE" && p.description !== "NONE");
   }
   res.json({ ok: true, variant_id: variant.id, variant_json: vj });
+});
+
+app.get("/api/render/24014", (req, res) => {
+  const { variant_id } = req.query;
+  if (!variant_id) {
+    return res.status(400).json({ ok: false, error: "variant_id is required" });
+  }
+  const variant = getVariant(variant_id);
+  if (!variant) {
+    return res.status(404).json({ ok: false, error: "Variant not found" });
+  }
+  const vj = variant.variant_json;
+  if (vj?.format !== "24014") {
+    return res.status(400).json({ ok: false, error: "Variant is not 24014 format" });
+  }
+  const mp = getMasterProfile(variant.master_profile_id);
+  res.json({
+    ok: true,
+    data: vj,
+    slug: mp?.slug || "cv",
+  });
 });
 
 app.get("/api/render", (req, res) => {
