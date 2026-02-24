@@ -1,0 +1,20 @@
+/**
+ * pdf-popup
+ * Minimal styles for the PDF export popup window (loading + error states).
+ * Loaded by effect.cv_viewport.js when opening the export popup.
+ */
+@import "./tokens.css";
+
+.pdf-popup-body {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  font-family: var(--font-body), sans-serif;
+}
+
+.pdf-popup-error {
+  color: var(--color-accent);
+  font-weight: 600;
+}

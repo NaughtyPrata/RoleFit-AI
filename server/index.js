@@ -10,8 +10,10 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 import { fileURLToPath } from "url";
+import { log, SEVERITY } from "./error.js";
 import { runExtractionPipeline, runTailoringPipeline, runRewritePipeline, runReviewPipeline } from "../orchestrator/pipeline.js";
 import { extractJdText } from "../orchestrator/jd_extractor.js";
+import { buildCvDocx } from "../orchestrator/word_export.js";
 import { getLatestVariant, getVariant, getMasterProfile, generateTracker, lookupTracker } from "../db/index.js";
 
 let currentJob = null;
@@ -95,7 +97,8 @@ app.post(
 
     (async () => {
       const pipelineStart = Date.now();
-      const timer = (label, start) => console.log(`[timer] ${label}: ${((Date.now() - start) / 1000).toFixed(1)}s`);
+      const timer = (label, start) =>
+        log("pipeline", `${label}: ${((Date.now() - start) / 1000).toFixed(1)}s`, null, SEVERITY.INFO);
       try {
         currentJob.step = "extraction";
         let t = Date.now();
@@ -126,11 +129,11 @@ app.post(
 
         currentJob = { status: "complete", step: null, variant_id: tailoring.variant_id, scores, error: null };
         timer("TOTAL pipeline", pipelineStart);
-        console.log(`[pipeline] Complete. Variant: ${tailoring.variant_id}`);
+        log("pipeline", `Complete. Variant: ${tailoring.variant_id}`, null, SEVERITY.INFO);
       } catch (err) {
         currentJob = { status: "error", step: null, variant_id: null, error: err.message };
         timer("FAILED at " + currentJob.step, pipelineStart);
-        console.error("[pipeline] Error:", err);
+        log("pipeline", "Pipeline failed", err);
       }
     })();
   }
@@ -160,10 +163,10 @@ app.post("/api/regenerate", async (req, res) => {
     const variant = getVariant(variantId);
     const previousCv = variant?.variant_json || null;
     const result = await runRewritePipeline(variantId, fullInstructions, fullFeedback, previousCv);
-    console.log(`[timer] regenerate: ${((Date.now() - t) / 1000).toFixed(1)}s`);
+    log("regenerate", `${((Date.now() - t) / 1000).toFixed(1)}s`, null, SEVERITY.INFO);
     res.json({ ok: true, variant_json: result.variant_json, variant_id: variantId });
   } catch (err) {
-    console.error("[regenerate] Error:", err);
+    log("regenerate", "Regenerate failed", err);
     res.status(500).json({ ok: false, error: err.message });
   }
 });
@@ -257,6 +260,53 @@ app.get("/api/render", (req, res) => {
   });
 });
 
+app.get("/api/export/word", async (req, res) => {
+  const { variant_id } = req.query;
+  if (!variant_id) {
+    return res.status(400).json({ ok: false, error: "variant_id is required" });
+  }
+  const variant = getVariant(variant_id);
+  if (!variant) {
+    return res.status(404).json({ ok: false, error: "Variant not found" });
+  }
+  const mp = getMasterProfile(variant.master_profile_id);
+  if (!mp) {
+    return res.status(404).json({ ok: false, error: "Master profile not found" });
+  }
+
+  const profile = {
+    name: mp.profile_json.candidate?.full_name || "Unknown",
+    department: variant.variant_json.department
+      || mp.profile_json.candidate?.primary_title
+      || "Consulting",
+  };
+
+  const TAG_CATEGORIES = ["design", "research", "delivery", "engineering", "tools"];
+  const rewrite = { ...variant.variant_json };
+  if (rewrite.competencies?.tags) {
+    rewrite.competencies.tags = rewrite.competencies.tags.map((t, i) =>
+      typeof t === "string"
+        ? { label: t, category: TAG_CATEGORIES[i % TAG_CATEGORIES.length] }
+        : t
+    );
+  }
+
+  const config = {
+    confidential_text: "Confidential — Temus Resource Management Office @ 2026",
+  };
+
+  try {
+    const buffer = await buildCvDocx({ profile, rewrite, config });
+    const filename = `${mp.slug}-cv.docx`;
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+    res.setHeader("Content-Disposition", `inline; filename="${filename}"`);
+    res.send(buffer);
+  } catch (err) {
+    log("export/word", "Word export failed", err);
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
 app.get("/api/review", async (req, res) => {
   const { variant_id } = req.query;
   if (!variant_id) {
@@ -266,7 +316,7 @@ app.get("/api/review", async (req, res) => {
     const scores = await runReviewPipeline(variant_id);
     res.json({ ok: true, scores });
   } catch (err) {
-    console.error("[review] Error:", err);
+    log("review", "Review failed", err);
     res.status(500).json({ ok: false, error: err.message });
   }
 });
@@ -292,10 +342,11 @@ app.use((err, req, res, _next) => {
   if (err instanceof multer.MulterError || err.message?.startsWith("Invalid file type")) {
     return res.status(400).json({ ok: false, error: err.message });
   }
+  log("middleware", "Unhandled error", err);
   res.status(500).json({ ok: false, error: "Internal server error" });
 });
 
 const PORT = parseInt(process.env.PORT || "5678", 10) + 1;
 app.listen(PORT, () => {
-  console.log(`API server listening on http://localhost:${PORT}`);
+  log("server", `API listening on http://localhost:${PORT}`, null, SEVERITY.INFO);
 });

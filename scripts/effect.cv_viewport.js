@@ -4,8 +4,8 @@
  */
 "use strict";
 
-import { log } from "./effect.error.js";
-import { CV_WIDTH, CV_HEIGHT } from "./config.js";
+import { log, SEVERITY } from "./effect.error.js";
+import { API_BASE, CV_WIDTH, CV_HEIGHT } from "./config.js";
 
 function scaleCanvas() {
   const canvas = document.getElementById("cv-canvas");
@@ -24,6 +24,14 @@ async function exportPdf() {
   const toolbar = document.getElementById("toolbar");
   const btn = document.getElementById("btn-export-pdf");
 
+  const pdfWindow = window.open("", "_blank", "noopener");
+  if (pdfWindow) {
+    pdfWindow.document.write(
+      '<html><head><link rel="stylesheet" href="/styles/pdf-popup.css" /></head>' +
+      '<body class="pdf-popup-body"><p>Generating PDF...</p></body></html>'
+    );
+  }
+
   btn.disabled = true;
   btn.textContent = "Exporting...";
   toolbar.style.display = "none";
@@ -41,7 +49,10 @@ async function exportPdf() {
       originals.push({ img, src: img.src });
       img.src = `data:image/svg+xml;base64,${encoded}`;
       await new Promise((r) => { img.onload = r; img.onerror = r; });
-    } catch { originals.push(null); }
+    } catch (err) {
+      log("effect.cv_viewport", "SVG to data-URL conversion failed", err, SEVERITY.WARN);
+      originals.push(null);
+    }
   }
   await new Promise((r) => setTimeout(r, 200));
 
@@ -65,9 +76,26 @@ async function exportPdf() {
       hotfixes: ["px_scaling"],
     });
     pdf.addImage(imgData, "JPEG", 0, 0, CV_WIDTH, CV_HEIGHT);
-    pdf.save(`${window.__cvSlug || "cv-output"}-cv.pdf`);
+    const blob = pdf.output("blob");
+    const blobUrl = URL.createObjectURL(blob);
+
+    if (pdfWindow) {
+      pdfWindow.location.href = blobUrl;
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+    } else {
+      const a = document.createElement("a");
+      a.href = blobUrl;
+      a.download = `${window.__cvSlug || "cv-output"}-cv.pdf`;
+      a.click();
+      URL.revokeObjectURL(blobUrl);
+    }
   } catch (err) {
     log("effect.cv_viewport", "PDF export failed", err);
+    if (pdfWindow) {
+      pdfWindow.document.body.className = "pdf-popup-body";
+      pdfWindow.document.body.innerHTML =
+        '<p class="pdf-popup-error">PDF export failed. Please try again.</p>';
+    }
   } finally {
     for (const entry of originals) {
       if (entry) entry.img.src = entry.src;
@@ -90,4 +118,12 @@ document.getElementById("btn-back-edit").addEventListener("click", () => {
 
 document.getElementById("btn-new-cv").addEventListener("click", () => {
   window.location.href = "/";
+});
+
+document.getElementById("btn-export-word").addEventListener("click", () => {
+  const params = new URLSearchParams(window.location.search);
+  const variantId = params.get("variant_id");
+  if (!variantId) return;
+  const url = `${API_BASE}/export/word?variant_id=${encodeURIComponent(variantId)}`;
+  window.open(url, "_blank", "noopener");
 });
