@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="cv-output-24014-page">
 <head>
   <!-- No inline or internal CSS styles are allowed. -->
   <meta charset="UTF-8" />
@@ -19,10 +19,16 @@
   <div class="f24014-toolbar">
     <a href="/" class="f24014-toolbar-btn">Generate a new CV</a>
     <button id="btn-print" class="f24014-toolbar-btn f24014-toolbar-btn--primary">Print</button>
-    <span class="f24014-print-tip">Tip: Uncheck "Headers and footers" in print dialog to hide URL</span>
+    <span class="f24014-print-tip">Before printing: Uncheck "Headers and footers" to remove URL/date at top and bottom</span>
   </div>
 
-  <main id="doc-content" class="f24014-doc"></main>
+  <div class="f24014-doc">
+    <header class="f24014-header">
+      <img src="/images/branding/temus_logo_normal.svg" alt="Temus" class="f24014-header-logo" />
+      <span class="f24014-header-org">Temus PTE LTD • Resource and Management Office</span>
+    </header>
+    <div id="doc-content" class="f24014-doc-body"></div>
+  </div>
 
   <script type="module" src="/scripts/effect.cv_output_24014.js"></script>
 </body>

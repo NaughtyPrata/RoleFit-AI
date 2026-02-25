@@ -122,7 +122,7 @@ document.getElementById("btn-print")?.addEventListener("click", () => {
 document.addEventListener("DOMContentLoaded", async () => {
   const params = new URLSearchParams(window.location.search);
   const variantId = params.get("variant_id");
-  const docEl = document.querySelector(".f24014-doc");
+  const docEl = document.getElementById("doc-content");
 
   if (!variantId || !docEl) {
     docEl.innerHTML = "<p>Missing variant_id. Go back and generate a CV.</p>";
