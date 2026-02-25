@@ -137,7 +137,7 @@ export function assemble24014({ profile, fitPlan, jdParse, manualInput = {} }) {
       if (t) keyAchievements.push(t);
     }
   }
-  if (keyAchievements.length > 8) keyAchievements.length = 8;
+  const limitedKeyAchievements = keyAchievements.slice(0, 8);
 
   const pastWorks = (profile.experience || []).slice(1, 4).map((e) => {
     const roleOrg = [e.role, e.organization].filter(Boolean).join(" – ");
@@ -183,7 +183,7 @@ export function assemble24014({ profile, fitPlan, jdParse, manualInput = {} }) {
     personal_particulars: personalParticulars,
     profile: {
       narrative,
-      key_achievements: keyAchievements,
+      key_achievements: limitedKeyAchievements,
       past_works_intro: possessivePronoun,
       past_works: pastWorks,
       notable_projects: notableProjects,
@@ -194,4 +194,66 @@ export function assemble24014({ profile, fitPlan, jdParse, manualInput = {} }) {
     technical_experience: technicalExperience,
     reference,
   };
+}
+
+/**
+ * Transform 24014 format to cv_rewriter-like structure for AI reviewers.
+ * Reviewers expect header_title, description, competencies, projects, experience_stats, certifications, domains.
+ */
+export function to24014ReviewableFormat(assembled) {
+  if (!assembled || assembled.format !== "24014") return assembled;
+  const pp = assembled.personal_particulars || {};
+  const profile = assembled.profile || {};
+  const techExp = assembled.technical_experience || [];
+  const employment = assembled.employment || [];
+
+  const competencyTags = [];
+  for (const cat of techExp) {
+    for (const b of cat.bullets || []) {
+      const label = (b || "").replace(/\s*[–-]\s*\d+.*$/, "").trim();
+      if (label) competencyTags.push(label);
+    }
+  }
+  for (const a of profile.key_achievements || []) {
+    if (typeof a === "string" && a.trim()) competencyTags.push(a.trim());
+  }
+  const tags = competencyTags.slice(0, 20);
+
+  const projects = (profile.notable_projects || []).map((p) => ({
+    title: p.name || "Project",
+    description: p.description || "",
+  }));
+
+  const experienceStats = employment.map((e) => ({
+    value: inferYears(e.period),
+    unit: "years",
+    label: e.appointment || "",
+  })).filter((s) => s.label);
+
+  const domains = techExp.map((c) => c.header).filter(Boolean);
+
+  return {
+    header_title: profile.present_work || pp.designation || "",
+    description: profile.narrative || "",
+    competencies: {
+      tags,
+      narrative: profile.narrative || "",
+    },
+    projects,
+    experience_stats: experienceStats,
+    certifications: [],
+    domains,
+  };
+}
+
+function inferYears(period) {
+  if (!period || typeof period !== "string") return 1;
+  const m = period.match(/(\d{4})\s*[-–]\s*(\d{4}|Present|current)/i);
+  if (m) {
+    const end = (m[2] || "").toLowerCase();
+    const endYear = end === "present" || end === "current" ? new Date().getFullYear() : parseInt(m[2], 10);
+    return Math.max(1, endYear - parseInt(m[1], 10));
+  }
+  const y = period.match(/(\d+)\s*years?/i);
+  return y ? Math.max(1, parseInt(y[1], 10)) : 1;
 }

@@ -20,6 +20,7 @@ import {
   updateMasterProfilePaths,
 } from "../db/index.js";
 import { extractJdText } from "./jd_extractor.js";
+import { to24014ReviewableFormat } from "./format_24014_assembler.js";
 import { generateSlug } from "./slug.js";
 import { extractPortrait } from "./portrait_extractor.js";
 
@@ -281,11 +282,16 @@ async function runReviewPipeline(variantId) {
   const profile = getMasterProfile(variant.master_profile_id);
   if (!profile) throw new Error(`Master profile not found: ${variant.master_profile_id}`);
 
+  const cvJson =
+    variant.variant_json?.format === "24014"
+      ? to24014ReviewableFormat(variant.variant_json)
+      : variant.variant_json;
+
   const results = await Promise.all(
     REVIEWERS.map(async (r) => {
       const agent = getAgent(registry, r.id);
       const inputData = {
-        cv_json: variant.variant_json,
+        cv_json: cvJson,
         jd_text: variant.jd_text,
       };
       if (r.id === "cv_reviewer_accuracy") {
@@ -320,4 +326,38 @@ async function runReviewPipeline(variantId) {
   return results;
 }
 
-export { runExtractionPipeline, runTailoringPipeline, runRewritePipeline, runReviewPipeline };
+async function run24014FeedbackPipeline(variantId, feedback) {
+  console.log("=== 24014 Feedback Pipeline Started ===");
+
+  const registry = loadRegistry();
+  const variant = getVariant(variantId);
+  if (!variant) throw new Error(`Variant not found: ${variantId}`);
+  if (variant.variant_json?.format !== "24014") {
+    throw new Error(`Variant ${variantId} is not 24014 format`);
+  }
+
+  const profile = getMasterProfile(variant.master_profile_id);
+  if (!profile) throw new Error(`Master profile not found: ${variant.master_profile_id}`);
+
+  // Agent: cv_24014_feedback | Model: anthropic/claude-sonnet-4 | Called from: run24014FeedbackPipeline (orchestrator/pipeline.js)
+  const agent = getAgent(registry, "cv_24014_feedback");
+  const inputData = {
+    current_24014: variant.variant_json,
+    feedback: feedback || "",
+    master_profile: profile.profile_json,
+  };
+  const result = await executeAgent(agent, inputData);
+  const updated = { ...result.data, format: "24014" };
+  updateVariantJson(variantId, updated);
+
+  console.log("=== 24014 Feedback Pipeline Complete ===");
+  return { variant_id: variantId, variant_json: updated };
+}
+
+export {
+  runExtractionPipeline,
+  runTailoringPipeline,
+  runRewritePipeline,
+  runReviewPipeline,
+  run24014FeedbackPipeline,
+};

@@ -145,3 +145,20 @@ agents:
     guardrails:
       - output_json_only
       - no_bias
+
+  - id: cv_24014_feedback
+    name: GovTech 24014 Feedback
+    version: 0.1.0
+    enabled: true
+    provider: openrouter
+    model: anthropic/claude-sonnet-4
+    description: Applies user feedback to a 24014 format document. Surgical edits only.
+    tags: [feedback, 24014]
+    prompt_file: prompts/cv_24014_feedback.md
+    output_schema: schemas/format_24014.schema.json
+    params:
+      temperature: 0.2
+      max_tokens: 8000
+    guardrails:
+      - output_json_only
+      - no_invented_facts

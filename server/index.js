@@ -12,7 +12,13 @@ import fs from "fs";
 import { fileURLToPath } from "url";
 import { log, SEVERITY } from "./error.js";
 import { assemble24014 } from "../orchestrator/format_24014_assembler.js";
-import { runExtractionPipeline, runTailoringPipeline, runRewritePipeline, runReviewPipeline } from "../orchestrator/pipeline.js";
+import {
+  runExtractionPipeline,
+  runTailoringPipeline,
+  runRewritePipeline,
+  runReviewPipeline,
+  run24014FeedbackPipeline,
+} from "../orchestrator/pipeline.js";
 import { extractJdText } from "../orchestrator/jd_extractor.js";
 import { buildCvDocx } from "../orchestrator/word_export.js";
 import { getLatestVariant, getVariant, getMasterProfile, generateTracker, lookupTracker, updateVariantJson } from "../db/index.js";
@@ -141,7 +147,13 @@ app.post(
           });
           updateVariantJson(tailoring.variant_id, assembled);
           timer("assembling", t);
-          currentJob = { status: "complete", step: null, variant_id: tailoring.variant_id, format: "24014", error: null };
+
+          currentJob.step = "judging";
+          t = Date.now();
+          const scores = await runReviewPipeline(tailoring.variant_id);
+          timer("judging", t);
+
+          currentJob = { status: "complete", step: null, variant_id: tailoring.variant_id, scores, format: "24014", error: null };
         } else {
           currentJob.step = "rewriting";
           t = Date.now();
@@ -178,6 +190,18 @@ app.post("/api/regenerate", async (req, res) => {
   }
 
   try {
+    const variant = getVariant(variantId);
+    if (!variant) {
+      return res.status(404).json({ ok: false, error: "Variant not found" });
+    }
+
+    if (variant.variant_json?.format === "24014") {
+      return res.status(400).json({
+        ok: false,
+        error: "Use POST /api/regenerate/24014 for GovTech 24014 format",
+      });
+    }
+
     const t = Date.now();
     const instructions = fs.existsSync(path.join(UPLOAD_ROOT, "instructions.txt"))
       ? fs.readFileSync(path.join(UPLOAD_ROOT, "instructions.txt"), "utf-8")
@@ -189,13 +213,31 @@ app.post("/api/regenerate", async (req, res) => {
     const minReminder = "IMPORTANT: Return exactly 4 project objects. Use NONE for empty slots. Every text field must use 85%+ of its max character budget. Real project descriptions must be at least 200 characters each.";
     const fullInstructions = `${genderInstruction}\n${minReminder}\n${instructions}`.trim();
     const fullFeedback = feedback ? `${minReminder}\n\nUser feedback: ${feedback}` : "";
-    const variant = getVariant(variantId);
-    const previousCv = variant?.variant_json || null;
+    const previousCv = variant.variant_json || null;
     const result = await runRewritePipeline(variantId, fullInstructions, fullFeedback, previousCv);
     log("regenerate", `${((Date.now() - t) / 1000).toFixed(1)}s`, null, SEVERITY.INFO);
     res.json({ ok: true, variant_json: result.variant_json, variant_id: variantId });
   } catch (err) {
     log("regenerate", "Regenerate failed", err);
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.post("/api/regenerate/24014", async (req, res) => {
+  const feedback = req.body?.feedback || "";
+  const variantId = req.body?.variant_id;
+
+  if (!variantId) {
+    return res.status(400).json({ ok: false, error: "variant_id is required" });
+  }
+
+  try {
+    const t = Date.now();
+    const result = await run24014FeedbackPipeline(variantId, feedback);
+    log("regenerate/24014", `${((Date.now() - t) / 1000).toFixed(1)}s`, null, SEVERITY.INFO);
+    res.json({ ok: true, variant_json: result.variant_json, variant_id: variantId });
+  } catch (err) {
+    log("regenerate/24014", "Regenerate failed", err);
     res.status(500).json({ ok: false, error: err.message });
   }
 });

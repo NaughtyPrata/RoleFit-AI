@@ -79,6 +79,7 @@ async function loadReviewScores(variantId) {
 document.addEventListener("DOMContentLoaded", async () => {
   const variantId = getVariantId();
   const content = document.getElementById("review-content");
+  let currentVariantJson = null;
 
   const pipelineScores = getCvReviewScores();
   const variantScores = getCvReviewScoresForVariant(variantId);
@@ -96,6 +97,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   if (variantId) {
     const variantJson = await loadVariant(variantId);
+    currentVariantJson = variantJson;
     if (variantJson) {
       content.setData(variantJson);
     } else {
@@ -117,19 +119,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!variantId) return;
     const feedback = e.detail?.feedback || "";
     const btn = document.querySelector(".btn-regenerate");
+    const is24014 = currentVariantJson?.format === "24014";
+    const regenUrl = is24014 ? `${API_BASE}/regenerate/24014` : `${API_BASE}/regenerate`;
     if (btn) {
       btn.disabled = true;
       btn.textContent = "Regenerating...";
     }
 
     try {
-      const res = await fetch(`${API_BASE}/regenerate`, {
+      const res = await fetch(regenUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ variant_id: variantId, feedback }),
       });
       const data = await res.json();
       if (data.ok && data.variant_json) {
+        currentVariantJson = data.variant_json;
         content.setData(data.variant_json);
         renderScoresLoading();
         const scores = await loadReviewScores(variantId);
@@ -151,7 +156,11 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   document.addEventListener("accept", () => {
     if (variantId) {
-      window.location.href = `/cv-output.html?variant_id=${variantId}`;
+      const href =
+        currentVariantJson?.format === "24014"
+          ? `/cv-output-24014.html?variant_id=${variantId}`
+          : `/cv-output.html?variant_id=${variantId}`;
+      window.location.href = href;
     }
   });
 });

@@ -140,11 +140,7 @@ async function pollStatus(overlay, btn) {
           setCvReviewScores(data.scores);
         }
         await new Promise((r) => setTimeout(r, 600));
-        if (data.format === "24014") {
-          window.location.href = `/cv-output-24014.html?variant_id=${data.variant_id}`;
-        } else {
-          window.location.href = `/cv-review.html?variant_id=${data.variant_id}`;
-        }
+        window.location.href = `/cv-review.html?variant_id=${data.variant_id}`;
         return;
       }
 
