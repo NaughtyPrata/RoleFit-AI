@@ -119,6 +119,15 @@ document.getElementById("btn-print")?.addEventListener("click", () => {
   window.print();
 });
 
+document.getElementById("btn-export-word")?.addEventListener("click", (e) => {
+  e.preventDefault();
+  const params = new URLSearchParams(window.location.search);
+  const variantId = params.get("variant_id");
+  if (variantId) {
+    window.location.href = `${API_BASE}/export/word/24014?variant_id=${encodeURIComponent(variantId)}`;
+  }
+});
+
 document.addEventListener("DOMContentLoaded", async () => {
   const params = new URLSearchParams(window.location.search);
   const variantId = params.get("variant_id");

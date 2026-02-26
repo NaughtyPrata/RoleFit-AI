@@ -20,7 +20,7 @@ import {
   run24014FeedbackPipeline,
 } from "../orchestrator/pipeline.js";
 import { extractJdText } from "../orchestrator/jd_extractor.js";
-import { buildCvDocx } from "../orchestrator/word_export.js";
+import { buildCvDocx, build24014Docx } from "../orchestrator/word_export.js";
 import { getLatestVariant, getVariant, getMasterProfile, generateTracker, lookupTracker, updateVariantJson } from "../db/index.js";
 
 let currentJob = null;
@@ -395,6 +395,34 @@ app.get("/api/export/word", async (req, res) => {
     res.send(buffer);
   } catch (err) {
     log("export/word", "Word export failed", err);
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.get("/api/export/word/24014", async (req, res) => {
+  const { variant_id } = req.query;
+  if (!variant_id) {
+    return res.status(400).json({ ok: false, error: "variant_id is required" });
+  }
+  const variant = getVariant(variant_id);
+  if (!variant) {
+    return res.status(404).json({ ok: false, error: "Variant not found" });
+  }
+  const vj = variant.variant_json;
+  if (vj?.format !== "24014") {
+    return res.status(400).json({ ok: false, error: "Variant is not 24014 format" });
+  }
+  const mp = getMasterProfile(variant.master_profile_id);
+  const slug = mp?.slug || "cv";
+
+  try {
+    const buffer = await build24014Docx({ data: vj, slug });
+    const filename = `${slug}-24014.docx`;
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+    res.setHeader("Content-Disposition", `inline; filename="${filename}"`);
+    res.send(buffer);
+  } catch (err) {
+    log("export/word/24014", "Word export failed", err);
     res.status(500).json({ ok: false, error: err.message });
   }
 });
