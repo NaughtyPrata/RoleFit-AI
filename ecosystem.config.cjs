@@ -9,8 +9,9 @@ module.exports = {
     {
       name: "extraction",
       cwd: "./extraction-service",
-      script: "venv/bin/uvicorn",
-      args: "app.main:app --host 0.0.0.0 --port 9000",
+      script: "venv/bin/python",
+      args: "-m uvicorn app.main:app --host 0.0.0.0 --port 9000",
+      interpreter: "none",
       env: { EXTRACTION_PORT: "9000" },
     },
     {
