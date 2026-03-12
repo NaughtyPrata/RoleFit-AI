@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <!-- No inline or internal CSS styles are allowed. -->
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CV Generator — Temus</title>
-  <meta name="description" content="Generate tailored CVs in seconds. Drop your consultant's CV and job description to create AI-powered, role-specific CVs." />
+  <meta name="description"
+    content="Generate tailored CVs in seconds. Drop your consultant's CV and job description to create AI-powered, role-specific CVs." />
   <meta name="robots" content="index, follow" />
   <link rel="icon" href="/favicon.ico" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -13,35 +15,29 @@
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles/landing.css" />
 </head>
+
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
 
-  <app-landing-nav
-    logo="/images/branding/temus_logo_normal.svg"
-    title="CV Generator"
-  ></app-landing-nav>
+  <app-landing-nav logo="/images/branding/temus_logo_normal.svg" title="CV Generator"></app-landing-nav>
 
   <main class="main" id="main-content">
     <div class="hero">
       <h1 class="hero-title">Generate tailored CVs in seconds</h1>
-      <p class="hero-subtitle">Drop your consultant's CV and the job description below. Add any special instructions for the AI composer, then hit generate.</p>
+      <p class="hero-subtitle">Drop your consultant's CV and the job description below. Add any special instructions for
+        the AI composer, then hit generate.</p>
     </div>
 
     <div class="upload-row">
-      <app-landing-drop-zone
-        id="drop-cv"
-        label="Employee CV"
-        hint="Drop .pptx file here or click to browse"
-        accept=".pptx"
-        icon="upload"
-      ></app-landing-drop-zone>
-      <app-landing-drop-zone
-        id="drop-jd"
-        label="Job Description"
-        hint="Drop .pdf file here or click to browse"
-        accept=".pdf"
-        icon="document"
-      ></app-landing-drop-zone>
+      <app-landing-drop-zone id="drop-cv" label="Employee CV (PPTX)" hint="Drop .pptx file here or click to browse"
+        accept=".pptx" icon="upload"></app-landing-drop-zone>
+      <app-landing-drop-zone id="drop-jd" label="Job Description" hint="Drop .pdf file here or click to browse"
+        accept=".pdf" icon="document"></app-landing-drop-zone>
+    </div>
+    <div class="upload-row">
+      <app-landing-drop-zone id="drop-cv-docx" label="GovTech 24014 CV (DOCX)"
+        hint="Required for GovTech 24014 format. Drop .docx file here or click to browse" accept=".docx"
+        icon="document" hidden></app-landing-drop-zone>
     </div>
 
     <div class="format-row">
@@ -55,14 +51,21 @@
     <div class="manual-input-24014" id="manual-input-24014" hidden>
       <h3 class="manual-input-title">Additional details (required for 24014)</h3>
       <div class="manual-input-grid">
-        <label class="manual-input-label" for="input-citizenship">Citizenship</label>
-        <input class="manual-input-field" id="input-citizenship" type="text" placeholder="e.g. Singapore Citizen" />
-        <label class="manual-input-label" for="input-country">Country of residence</label>
-        <input class="manual-input-field" id="input-country" type="text" placeholder="e.g. Singapore" />
-        <label class="manual-input-label" for="input-email">Email</label>
-        <input class="manual-input-field" id="input-email" type="email" placeholder="consultant@example.com" />
-        <label class="manual-input-label" for="input-phone">Phone</label>
-        <input class="manual-input-field" id="input-phone" type="tel" placeholder="+65 9000 0000" />
+        <label class="manual-input-label" for="input-years-experience">Years of experience <span
+            class="required-asterisk">*</span></label>
+        <input class="manual-input-field" id="input-years-experience" type="text" placeholder="e.g. 5"
+          inputmode="numeric" required />
+        <label class="manual-input-label" for="input-citizenship">Citizenship <span
+            class="required-asterisk">*</span></label>
+        <input class="manual-input-field" id="input-citizenship" type="text" placeholder="e.g. Singapore Citizen"
+          required />
+        <label class="manual-input-label" for="input-country">Country of residence <span
+            class="required-asterisk">*</span></label>
+        <input class="manual-input-field" id="input-country" type="text" placeholder="e.g. Singapore" required />
+        <label class="manual-input-label" for="input-email">Email <span class="required-asterisk">*</span></label>
+        <input class="manual-input-field" id="input-email" type="email" placeholder="consultant@example.com" required />
+        <label class="manual-input-label" for="input-phone">Phone <span class="required-asterisk">*</span></label>
+        <input class="manual-input-field" id="input-phone" type="tel" placeholder="+65 9000 0000" required />
       </div>
     </div>
 
@@ -74,10 +77,8 @@
       </div>
     </div>
 
-    <app-landing-instructions
-      label="Special Instructions"
-      placeholder="e.g. Emphasise healthcare domain experience. Highlight Figma expertise. Keep tone formal."
-    ></app-landing-instructions>
+    <app-landing-instructions label="Special Instructions"
+      placeholder="e.g. Emphasise healthcare domain experience. Highlight Figma expertise. Keep tone formal."></app-landing-instructions>
 
     <div class="actions">
       <button class="btn-generate" id="btn-generate" disabled>Generate CV</button>
@@ -100,4 +101,5 @@
 
   <script type="module" src="/scripts/effect.cv_landing.js"></script>
 </body>
+
 </html>

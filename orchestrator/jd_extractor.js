@@ -1,42 +1,16 @@
 /**
  * jd_extractor
- * Extracts text from PDF job descriptions via Python subprocess.
+ * Extracts text from PDF job descriptions via extraction microservice.
  */
 "use strict";
 
-import { execFile } from "child_process";
-import { resolve } from "path";
+import { extractJdText as extractJdTextFromService } from "./extraction_client.js";
 
-const SCRIPT_PATH = resolve("scripts/effect_extract_jd_text.py");
-const VENV_PYTHON = resolve("venv/bin/python3");
-
-function extractJdText(pdfPath) {
-  return new Promise((resolve_, reject) => {
-    console.log(`[jd_extractor] Extracting text from: ${pdfPath}`);
-
-    execFile(
-      VENV_PYTHON,
-      [SCRIPT_PATH, pdfPath],
-      { timeout: 30000 },
-      (error, stdout, stderr) => {
-        if (stderr) console.error(stderr);
-
-        if (error) {
-          reject(new Error(`JD extraction failed: ${error.message}`));
-          return;
-        }
-
-        const text = stdout.trim();
-        if (!text) {
-          reject(new Error("JD extraction returned empty text"));
-          return;
-        }
-
-        console.log(`[jd_extractor] Extracted ${text.length} chars`);
-        resolve_(text);
-      }
-    );
-  });
+async function extractJdText(pdfPath) {
+  console.log(`[jd_extractor] Extracting text from: ${pdfPath}`);
+  const text = await extractJdTextFromService(pdfPath);
+  console.log(`[jd_extractor] Extracted ${text.length} chars`);
+  return text;
 }
 
 export { extractJdText };

@@ -16,18 +16,16 @@ soffice --version
 pdfinfo -v
 ```
 
-### 2. Python Setup
+### 2. Python Setup (Extraction Service)
 
 ```bash
-# Create virtual environment (recommended)
+cd extraction-service
 python3 -m venv venv
 source venv/bin/activate
-
-# Install Python dependencies
 pip install -r requirements.txt
 
 # Verify
-pip list | grep pdf2image
+pip list | grep fastapi
 ```
 
 ### 3. Node.js Setup
@@ -48,6 +46,9 @@ Create a `.env` file in the project root:
 # Port
 PORT=5678
 
+# Extraction microservice (optional; defaults to http://localhost:9000)
+# EXTRACTION_SERVICE_URL=http://localhost:9000
+
 # OpenAI API Key (for slide transcription)
 OPENAI_API_KEY=your_openai_key_here
 
@@ -55,32 +56,33 @@ OPENAI_API_KEY=your_openai_key_here
 OPENROUTER_API_KEY=your_openrouter_key_here
 ```
 
-## Quick Start
+## Architecture: Extraction Microservice
 
-### Test PPTX Conversion
+The Python extraction logic (JD PDF, PPTX text, portrait) runs in a separate **extraction microservice** for scalability. When you run `./startup.sh`, it starts:
+
+1. **Extraction service** (port 9000) – FastAPI app handling document extraction
+2. **API server** (port 5679) – Express server that calls the extraction service via HTTP
+3. **Vite dev server** (port 5678) – Frontend
+
+The extraction service has its own venv at `extraction-service/venv`. To run it manually:
 
 ```bash
-# Activate Python virtual environment
-source venv/bin/activate
-
-# Test conversion script
-python scripts/convert_pptx_to_images.py path/to/your/file.pptx images/test
+cd extraction-service
+python3 -m venv venv && source venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --host 0.0.0.0 --port 9000
 ```
 
-Expected output:
-```
-Converting PPTX to PDF: file.pptx
-  ✓ PDF created: file.pdf
-Converting PDF to images: file.pdf
-  ✓ Saved: slide_001.jpg
-  ✓ Saved: slide_002.jpg
-  ...
-✅ Success!
-```
+To use a remote extraction service, set `EXTRACTION_SERVICE_URL` in `.env`.
+
+## Quick Start
+
+Run `./startup.sh` to start all services (extraction, API, frontend).
 
 ## Troubleshooting
 
 ### LibreOffice not found
+
 ```bash
 # Check if installed
 which soffice
@@ -90,6 +92,7 @@ export PATH="/Applications/LibreOffice.app/Contents/MacOS:$PATH"
 ```
 
 ### Poppler not found
+
 ```bash
 # Check if installed
 which pdfinfo
@@ -99,6 +102,7 @@ brew reinstall poppler
 ```
 
 ### pdf2image errors
+
 ```bash
 # Make sure poppler is in PATH
 export PATH="/opt/homebrew/bin:$PATH"
@@ -115,12 +119,12 @@ After setup, your project should look like:
 ```
 cv-generator/
 ├── .env                    # Your API keys (not in git)
-├── venv/                   # Python virtual environment
+├── extraction-service/     # Python extraction microservice
+│   ├── venv/               # Extraction service venv
+│   └── app/                # FastAPI app
 ├── node_modules/           # Node dependencies
-├── scripts/                # Conversion scripts
-│   └── convert_pptx_to_images.py
+├── scripts/                # Node.js scripts (effect.*.js)
 ├── images/                 # Generated slide images
-├── temp/                   # Temporary PDF files
 └── ...
 ```
 

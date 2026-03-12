@@ -15,6 +15,7 @@ import "../web-components/loading-overlay.js";
 
 document.addEventListener("DOMContentLoaded", () => {
   const cvDrop = document.getElementById("drop-cv");
+  const cvDocxDrop = document.getElementById("drop-cv-docx");
   const jdDrop = document.getElementById("drop-jd");
   const btn = document.getElementById("btn-generate");
   const overlay = document.getElementById("loading-overlay");
@@ -25,37 +26,83 @@ document.addEventListener("DOMContentLoaded", () => {
   let selectedFormat = "standard";
 
   formatToggle?.addEventListener("click", (e) => {
-    const btn = e.target.closest(".format-btn");
-    if (!btn) return;
-    formatToggle.querySelectorAll(".format-btn").forEach((b) => b.classList.remove("format-btn--active"));
-    btn.classList.add("format-btn--active");
-    selectedFormat = btn.dataset.value;
+    const formatBtn = e.target.closest(".format-btn");
+    if (!formatBtn) return;
+    formatToggle
+      .querySelectorAll(".format-btn")
+      .forEach((b) => b.classList.remove("format-btn--active"));
+    formatBtn.classList.add("format-btn--active");
+    selectedFormat = formatBtn.dataset.value;
     if (manualInputSection) {
       manualInputSection.hidden = selectedFormat !== "24014";
     }
+    if (cvDocxDrop) {
+      cvDocxDrop.hidden = selectedFormat !== "24014";
+    }
+    updateButton();
   });
 
   genderToggle?.addEventListener("click", (e) => {
     const btn = e.target.closest(".gender-btn");
     if (!btn) return;
-    genderToggle.querySelectorAll(".gender-btn").forEach((b) => b.classList.remove("gender-btn--active"));
+    genderToggle
+      .querySelectorAll(".gender-btn")
+      .forEach((b) => b.classList.remove("gender-btn--active"));
     btn.classList.add("gender-btn--active");
     selectedGender = btn.dataset.value;
   });
 
+  const input24014Ids = [
+    "input-years-experience",
+    "input-citizenship",
+    "input-country",
+    "input-email",
+    "input-phone",
+  ];
+
+  function is24014FieldsValid() {
+    if (selectedFormat !== "24014") return true;
+    return input24014Ids.every(
+      (id) => (document.getElementById(id)?.value || "").trim() !== "",
+    );
+  }
+
   function updateButton() {
-    btn.disabled = !(cvDrop?.file && jdDrop?.file);
+    const hasBaseFiles = cvDrop?.file && jdDrop?.file;
+    const has24014Docx = selectedFormat !== "24014" || cvDocxDrop?.file;
+    const canProceed =
+      hasBaseFiles && has24014Docx && (selectedFormat !== "24014" || is24014FieldsValid());
+    btn.disabled = !canProceed;
   }
 
   cvDrop?.addEventListener("file-selected", updateButton);
+  cvDocxDrop?.addEventListener("file-selected", updateButton);
   jdDrop?.addEventListener("file-selected", updateButton);
   cvDrop?.addEventListener("file-rejected", updateButton);
+  cvDocxDrop?.addEventListener("file-rejected", updateButton);
   jdDrop?.addEventListener("file-rejected", updateButton);
+
+  input24014Ids.forEach((id) => {
+    document.getElementById(id)?.addEventListener("input", updateButton);
+    document.getElementById(id)?.addEventListener("change", updateButton);
+  });
 
   btn?.addEventListener("click", async () => {
     if (!cvDrop?.file || !jdDrop?.file) return;
+    if (selectedFormat === "24014" && !cvDocxDrop?.file) {
+      showUserError("Please upload the GovTech 24014 DOCX file");
+      return;
+    }
 
-    const instructions = document.querySelector("app-landing-instructions")?.value || "";
+    if (selectedFormat === "24014" && !is24014FieldsValid()) {
+      showUserError(
+        "Please fill in all additional details (required for 24014)",
+      );
+      return;
+    }
+
+    const instructions =
+      document.querySelector("app-landing-instructions")?.value || "";
     const form = new FormData();
     form.append("cv", cvDrop.file);
     form.append("jd", jdDrop.file);
@@ -63,8 +110,19 @@ document.addEventListener("DOMContentLoaded", () => {
     form.append("gender", selectedGender);
     form.append("format", selectedFormat);
     if (selectedFormat === "24014") {
-      form.append("citizenship", document.getElementById("input-citizenship")?.value || "");
-      form.append("country_of_residence", document.getElementById("input-country")?.value || "");
+      form.append("cv_docx", cvDocxDrop.file);
+      form.append(
+        "years_of_experience",
+        document.getElementById("input-years-experience")?.value || "",
+      );
+      form.append(
+        "citizenship",
+        document.getElementById("input-citizenship")?.value || "",
+      );
+      form.append(
+        "country_of_residence",
+        document.getElementById("input-country")?.value || "",
+      );
       form.append("email", document.getElementById("input-email")?.value || "");
       form.append("phone", document.getElementById("input-phone")?.value || "");
     }
@@ -73,7 +131,10 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.textContent = "Processing...";
 
     try {
-      const res = await fetch(`${API_BASE}/upload`, { method: "POST", body: form });
+      const res = await fetch(`${API_BASE}/upload`, {
+        method: "POST",
+        body: form,
+      });
       const data = await res.json();
 
       if (!data.ok) {
@@ -88,7 +149,9 @@ document.addEventListener("DOMContentLoaded", () => {
       await pollStatus(overlay, btn);
     } catch (err) {
       log("effect.cv_landing", "Upload failed", err);
-      showUserError("Upload failed: " + (err instanceof Error ? err.message : String(err)));
+      showUserError(
+        "Upload failed: " + (err instanceof Error ? err.message : String(err)),
+      );
       btn.disabled = false;
       btn.textContent = "Generate CV";
     }
@@ -105,12 +168,22 @@ document.getElementById("tracker-btn")?.addEventListener("click", async () => {
   result.textContent = "Looking up...";
 
   try {
-    const res = await fetch(`${API_BASE}/tracker?code=${encodeURIComponent(code)}`);
+    const res = await fetch(
+      `${API_BASE}/tracker?code=${encodeURIComponent(code)}`,
+    );
     const data = await res.json();
     if (data.ok) {
-      const date = new Date(data.generated_at + "Z").toLocaleDateString("en-SG", {
-        timeZone: "Asia/Singapore", year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
-      });
+      const date = new Date(data.generated_at + "Z").toLocaleDateString(
+        "en-SG",
+        {
+          timeZone: "Asia/Singapore",
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        },
+      );
       result.className = "tracker-result tracker-result--found";
       result.textContent = `${data.candidate_name} — generated ${date}`;
     } else {
@@ -152,7 +225,9 @@ async function pollStatus(overlay, btn) {
         btn.textContent = "Generate CV";
         return;
       }
-    } catch { /* keep polling */ }
+    } catch {
+      /* keep polling */
+    }
   }
   overlay.setError("Timeout — check server logs");
   await new Promise((r) => setTimeout(r, 3000));

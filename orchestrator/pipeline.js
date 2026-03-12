@@ -4,11 +4,13 @@
  */
 "use strict";
 
-import { existsSync, mkdirSync } from "fs";
-import { resolve, join } from "path";
+import { resolve, join, extname } from "path";
 import { loadRegistry, getAgent } from "./registry_loader.js";
-import { executeAgent, fixOverflowFields, loadSchema } from "./agent_executor.js";
-import { extractPptxText } from "./pptx_text_extractor.js";
+import {
+  executeAgent,
+  fixOverflowFields,
+  loadSchema,
+} from "./agent_executor.js";
 import {
   insertMasterProfile,
   insertSlideExtraction,
@@ -19,10 +21,13 @@ import {
   getLatestVariant,
   updateMasterProfilePaths,
 } from "../db/index.js";
-import { extractJdText } from "./jd_extractor.js";
 import { to24014ReviewableFormat } from "./format_24014_assembler.js";
 import { generateSlug } from "./slug.js";
-import { extractPortrait } from "./portrait_extractor.js";
+import {
+  extractDocx24014,
+  extractPptxFull,
+  savePortraitBase64,
+} from "./extraction_client.js";
 
 const PORTRAITS_DIR = resolve("portraits");
 
@@ -117,13 +122,18 @@ async function runExtractionPipelineLegacy(pptxPath) {
 // =============================================================================
 
 async function runExtractionPipeline(pptxPath) {
+  const inputExt = extname(pptxPath).toLowerCase();
+  if (inputExt === ".docx") {
+    return runDocxExtractionPipeline(pptxPath);
+  }
+
   console.log("=== Extraction Pipeline Started (Python text extractor) ===");
   console.log(`Input: ${pptxPath}`);
 
   const registry = loadRegistry();
 
-  console.log("Step 1: Extracting text from PPTX (python-pptx)...");
-  const transcriptions = await extractPptxText(pptxPath);
+  console.log("Step 1: Extracting text + portrait from PPTX (single request)...");
+  const { transcriptions, portraitBase64 } = await extractPptxFull(pptxPath);
   console.log(`Step 1 complete: ${transcriptions.length} slides extracted`);
 
   console.log("Step 2: Building master profile...");
@@ -143,7 +153,7 @@ async function runExtractionPipeline(pptxPath) {
     slug,
     pptxPath,
     masterProfile,
-    masterProfile.evidence_index || []
+    masterProfile.evidence_index || [],
   );
 
   for (const trans of transcriptions) {
@@ -151,15 +161,14 @@ async function runExtractionPipeline(pptxPath) {
       masterProfileId,
       trans.slide_number,
       "", // No slide image path for text extraction
-      trans
+      trans,
     );
   }
   console.log(`Step 3 complete: Saved as profile ${masterProfileId} (${slug})`);
 
-  console.log("Step 4: Extracting portrait...");
-  if (!existsSync(PORTRAITS_DIR)) mkdirSync(PORTRAITS_DIR, { recursive: true });
+  console.log("Step 4: Saving portrait...");
   const portraitPath = join(PORTRAITS_DIR, `${slug}.jpg`);
-  const savedPortrait = await extractPortrait(pptxPath, portraitPath);
+  const savedPortrait = await savePortraitBase64(portraitBase64, portraitPath);
   if (savedPortrait) {
     updateMasterProfilePaths(masterProfileId, slug, portraitPath);
   }
@@ -177,6 +186,113 @@ async function runExtractionPipeline(pptxPath) {
     candidate_name: candidateName,
     slug,
     slide_count: transcriptions.length,
+    agent_logs: [],
+  };
+}
+
+function toLineWithEvidence(text) {
+  return {
+    text: (text || "").trim(),
+    evidence: [],
+  };
+}
+
+function mapDocx24014ToMasterProfile(docx24014) {
+  const pp = docx24014.personal_particulars || {};
+  const profileSection = docx24014.profile || {};
+  const education = Array.isArray(docx24014.education) ? docx24014.education : [];
+  const employment = Array.isArray(docx24014.employment) ? docx24014.employment : [];
+  const technical = Array.isArray(docx24014.technical_experience)
+    ? docx24014.technical_experience
+    : [];
+  const reference = docx24014.reference || {};
+
+  const skillItems = [];
+  for (const cat of technical) {
+    for (const bullet of cat.bullets || []) {
+      const label = String(bullet || "")
+        .replace(/\s*[–-]\s*\d+(?:\.\d+)?\s*years?.*$/i, "")
+        .trim();
+      if (!label) continue;
+      skillItems.push({ label, category: "other", evidence: [] });
+    }
+  }
+
+  const projects = (profileSection.notable_projects || []).map((p) => ({
+    name: p.name || "Project",
+    domain: "",
+    bullets: p.description ? [toLineWithEvidence(p.description)] : [],
+  }));
+
+  return {
+    candidate: {
+      full_name: pp.name_of_staff || "Unknown",
+      primary_title: pp.designation || "",
+      email: reference.email || "",
+      phone: reference.phone || "",
+      location: pp.country_of_residence || "",
+      links: [],
+    },
+    summary: profileSection.narrative ? [toLineWithEvidence(profileSection.narrative)] : [],
+    skills: {
+      skill_items: skillItems,
+    },
+    experience: employment.map((e) => ({
+      role: String(e.appointment || "").split(/[–-]|\/|,/)[0]?.trim() || "",
+      organization: String(e.appointment || "")
+        .split(/[–-]|\/|,/)
+        .slice(1)
+        .join(" ")
+        .trim(),
+      dates: e.period || "",
+      context: "",
+      highlights: (Array.isArray(e.responsibilities) ? e.responsibilities : [])
+        .filter(Boolean)
+        .map((x) => toLineWithEvidence(String(x))),
+    })),
+    education: education.map((e) => ({
+      label: e.discipline || "",
+      institution: e.institution || "",
+      year: e.period || "",
+      evidence: [],
+    })),
+    certifications: [],
+    projects,
+    evidence_index: [],
+    source_24014: docx24014,
+  };
+}
+
+async function runDocxExtractionPipeline(docxPath) {
+  console.log("=== Extraction Pipeline Started (DOCX 24014 extractor) ===");
+  console.log(`Input: ${docxPath}`);
+
+  const docx24014 = await extractDocx24014(docxPath);
+  const masterProfile = mapDocx24014ToMasterProfile(docx24014);
+  const candidateName =
+    docx24014.personal_particulars?.name_of_staff ||
+    masterProfile.candidate?.full_name ||
+    "Unknown";
+  const slug = generateSlug(candidateName);
+
+  const masterProfileId = insertMasterProfile(
+    candidateName,
+    slug,
+    docxPath,
+    masterProfile,
+    [],
+  );
+
+  console.log("=== DOCX Extraction Complete ===");
+  console.log(`Candidate: ${candidateName}`);
+  console.log(`Slug:       ${slug}`);
+  console.log(`Profile ID: ${masterProfileId}`);
+
+  return {
+    master_profile_id: masterProfileId,
+    candidate_name: candidateName,
+    slug,
+    slide_count: 0,
     agent_logs: [],
   };
 }
@@ -211,7 +327,7 @@ async function runTailoringPipeline(masterProfileId, jdText) {
     masterProfileId,
     jdText,
     jdParseResult.data,
-    fitPlanResult.data
+    fitPlanResult.data,
   );
   console.log(`Step 3 complete: Saved as variant ${variantId}`);
 
@@ -228,7 +344,12 @@ async function runTailoringPipeline(masterProfileId, jdText) {
   };
 }
 
-async function runRewritePipeline(variantId, instructions = "", feedback = "", previousCv = null) {
+async function runRewritePipeline(
+  variantId,
+  instructions = "",
+  feedback = "",
+  previousCv = null,
+) {
   console.log("=== Rewrite Pipeline Started ===");
 
   const registry = loadRegistry();
@@ -236,7 +357,8 @@ async function runRewritePipeline(variantId, instructions = "", feedback = "", p
   if (!variant) throw new Error(`Variant not found: ${variantId}`);
 
   const profile = getMasterProfile(variant.master_profile_id);
-  if (!profile) throw new Error(`Master profile not found: ${variant.master_profile_id}`);
+  if (!profile)
+    throw new Error(`Master profile not found: ${variant.master_profile_id}`);
 
   console.log("Step 1: Calling CV Rewriter agent...");
   const rewriterAgent = getAgent(registry, "cv_rewriter");
@@ -268,7 +390,11 @@ async function runRewritePipeline(variantId, instructions = "", feedback = "", p
 
 const REVIEWERS = [
   { id: "cv_reviewer_relevance", label: "Relevance", model_label: "GPT-5.2" },
-  { id: "cv_reviewer_narrative", label: "Narrative", model_label: "Claude Opus" },
+  {
+    id: "cv_reviewer_narrative",
+    label: "Narrative",
+    model_label: "Claude Opus",
+  },
   { id: "cv_reviewer_accuracy", label: "Accuracy", model_label: "Gemini 2.5" },
 ];
 
@@ -280,7 +406,8 @@ async function runReviewPipeline(variantId) {
   if (!variant) throw new Error(`Variant not found: ${variantId}`);
 
   const profile = getMasterProfile(variant.master_profile_id);
-  if (!profile) throw new Error(`Master profile not found: ${variant.master_profile_id}`);
+  if (!profile)
+    throw new Error(`Master profile not found: ${variant.master_profile_id}`);
 
   const cvJson =
     variant.variant_json?.format === "24014"
@@ -299,7 +426,9 @@ async function runReviewPipeline(variantId) {
       }
       try {
         const result = await executeAgent(agent, inputData);
-        console.log(`[review] ${r.label} (${r.model_label}): ${result.data.score}/100`);
+        console.log(
+          `[review] ${r.label} (${r.model_label}): ${result.data.score}/100`,
+        );
         return {
           score: result.data.score,
           label: r.label,
@@ -319,7 +448,7 @@ async function runReviewPipeline(variantId) {
           weaknesses: [],
         };
       }
-    })
+    }),
   );
 
   console.log("=== Review Pipeline Complete ===");
@@ -337,7 +466,8 @@ async function run24014FeedbackPipeline(variantId, feedback) {
   }
 
   const profile = getMasterProfile(variant.master_profile_id);
-  if (!profile) throw new Error(`Master profile not found: ${variant.master_profile_id}`);
+  if (!profile)
+    throw new Error(`Master profile not found: ${variant.master_profile_id}`);
 
   // Agent: cv_24014_feedback | Model: anthropic/claude-sonnet-4 | Called from: run24014FeedbackPipeline (orchestrator/pipeline.js)
   const agent = getAgent(registry, "cv_24014_feedback");

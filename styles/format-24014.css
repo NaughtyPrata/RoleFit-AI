@@ -95,6 +95,62 @@ body.cv-output-24014-page {
   text-align: right;
 }
 
+/* Table-based layout matching reference 24014 Word doc */
+.f24014-outer-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid #000;
+}
+
+.f24014-header-cell {
+  background: #d9d9d9;
+  font-weight: 700;
+  padding: 10px 16px;
+  border: 1px solid #000;
+}
+
+.f24014-content-cell {
+  padding: 10px 16px;
+  border: 1px solid #000;
+  vertical-align: top;
+}
+
+.f24014-content-cell p + p,
+.f24014-content-cell p + ul,
+.f24014-content-cell ul + p,
+.f24014-content-cell div + p {
+  margin-top: 14px;
+}
+
+.f24014-inner-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0;
+}
+
+.f24014-inner-table th,
+.f24014-inner-table td {
+  border: 1px solid #000;
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.f24014-inner-table thead th {
+  background: #d9d9d9;
+  font-weight: 700;
+}
+
+.f24014-label {
+  font-weight: 400;
+  width: 30%;
+  vertical-align: top;
+}
+
+.f24014-value {
+  font-weight: 700;
+  vertical-align: top;
+}
+
 .f24014-section {
   margin-bottom: 20px;
   padding: 16px;

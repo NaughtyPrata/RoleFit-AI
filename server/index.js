@@ -20,23 +20,34 @@ import {
   run24014FeedbackPipeline,
 } from "../orchestrator/pipeline.js";
 import { extractJdText } from "../orchestrator/jd_extractor.js";
+import { extractDocx24014 } from "../orchestrator/extraction_client.js";
 import { buildCvDocx, build24014Docx } from "../orchestrator/word_export.js";
-import { getLatestVariant, getVariant, getMasterProfile, generateTracker, lookupTracker, updateVariantJson } from "../db/index.js";
+import {
+  getLatestVariant,
+  getVariant,
+  getMasterProfile,
+  generateTracker,
+  lookupTracker,
+  updateVariantJson,
+} from "../db/index.js";
 
 let currentJob = null;
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 const UPLOAD_CV = path.join(ROOT, "uploads", "cv");
+const UPLOAD_CV_DOCX = path.join(ROOT, "uploads", "cv_docx");
 const UPLOAD_JD = path.join(ROOT, "uploads", "jd");
 const UPLOAD_ROOT = path.join(ROOT, "uploads");
 
 const ALLOWED = {
   cv: [".pptx"],
+  cv_docx: [".docx"],
   jd: [".pdf"],
 };
 
 fs.mkdirSync(UPLOAD_CV, { recursive: true });
+fs.mkdirSync(UPLOAD_CV_DOCX, { recursive: true });
 fs.mkdirSync(UPLOAD_JD, { recursive: true });
 
 function clearDir(dir) {
@@ -56,7 +67,9 @@ function clearFeedback() {
 
 const storage = multer.diskStorage({
   destination(req, file, cb) {
-    const dir = file.fieldname === "cv" ? UPLOAD_CV : UPLOAD_JD;
+    let dir = UPLOAD_JD;
+    if (file.fieldname === "cv") dir = UPLOAD_CV;
+    if (file.fieldname === "cv_docx") dir = UPLOAD_CV_DOCX;
     clearDir(dir);
     cb(null, dir);
   },
@@ -83,16 +96,19 @@ app.post(
   "/api/upload",
   upload.fields([
     { name: "cv", maxCount: 1 },
+    { name: "cv_docx", maxCount: 1 },
     { name: "jd", maxCount: 1 },
   ]),
   (req, res) => {
     const cvFile = req.files?.cv?.[0];
+    const cvDocxFile = req.files?.cv_docx?.[0];
     const jdFile = req.files?.jd?.[0];
     const instructions = req.body?.instructions || "";
     const gender = req.body?.gender || "female";
     const format = req.body?.format || "standard";
     const manualInput = {
       gender: req.body?.gender || "female",
+      years_of_experience: req.body?.years_of_experience || "",
       citizenship: req.body?.citizenship || "",
       country_of_residence: req.body?.country_of_residence || "",
       email: req.body?.email || "",
@@ -108,30 +124,51 @@ app.post(
     clearFeedback();
 
     if (!cvFile || !jdFile) {
-      return res.status(400).json({ ok: false, error: "Both CV (.pptx) and JD (.pdf) are required" });
+      return res.status(400).json({
+        ok: false,
+        error: "Both CV (.pptx) and JD (.pdf) are required",
+      });
+    }
+    if (format === "24014" && !cvDocxFile) {
+      return res.status(400).json({
+        ok: false,
+        error: "GovTech 24014 requires both CV (.pptx) and GovTech 24014 CV (.docx)",
+      });
     }
 
-    currentJob = { status: "processing", step: "extraction", variant_id: null, error: null, format };
+    currentJob = {
+      status: "processing",
+      step: "extraction",
+      variant_id: null,
+      error: null,
+      format,
+    };
     res.json({ ok: true, status: "processing", format });
 
     (async () => {
       const pipelineStart = Date.now();
       const timer = (label, start) =>
-        log("pipeline", `${label}: ${((Date.now() - start) / 1000).toFixed(1)}s`, null, SEVERITY.INFO);
+        log(
+          "pipeline",
+          `${label}: ${((Date.now() - start) / 1000).toFixed(1)}s`,
+          null,
+          SEVERITY.INFO,
+        );
       try {
-        currentJob.step = "extraction";
+        currentJob.step = "extraction+jd_parse";
         let t = Date.now();
-        const extraction = await runExtractionPipeline(cvFile.path);
-        timer("extraction", t);
-
-        currentJob.step = "jd_parse";
-        t = Date.now();
-        const jdText = await extractJdText(jdFile.path);
-        timer("jd_parse", t);
+        const [extraction, jdText] = await Promise.all([
+          runExtractionPipeline(cvFile.path),
+          extractJdText(jdFile.path),
+        ]);
+        timer("extraction+jd_parse", t);
 
         currentJob.step = "tailoring";
         t = Date.now();
-        const tailoring = await runTailoringPipeline(extraction.master_profile_id, jdText);
+        const tailoring = await runTailoringPipeline(
+          extraction.master_profile_id,
+          jdText,
+        );
         timer("tailoring", t);
 
         if (format === "24014") {
@@ -139,6 +176,13 @@ app.post(
           t = Date.now();
           const variant = getVariant(tailoring.variant_id);
           const profile = getMasterProfile(variant.master_profile_id);
+          if (cvDocxFile?.path) {
+            const docx24014 = await extractDocx24014(cvDocxFile.path);
+            profile.profile_json = {
+              ...profile.profile_json,
+              source_24014: docx24014,
+            };
+          }
           const assembled = assemble24014({
             profile: profile.profile_json,
             fitPlan: variant.fit_plan_json,
@@ -148,17 +192,26 @@ app.post(
           updateVariantJson(tailoring.variant_id, assembled);
           timer("assembling", t);
 
-          currentJob.step = "judging";
-          t = Date.now();
-          const scores = await runReviewPipeline(tailoring.variant_id);
-          timer("judging", t);
+          // Skip review pipeline for 24014 — no word-count constraints on this format
+          const scores = [];
 
-          currentJob = { status: "complete", step: null, variant_id: tailoring.variant_id, scores, format: "24014", error: null };
+          currentJob = {
+            status: "complete",
+            step: null,
+            variant_id: tailoring.variant_id,
+            scores,
+            format: "24014",
+            error: null,
+          };
         } else {
           currentJob.step = "rewriting";
           t = Date.now();
-          const genderInstruction = gender === "male" ? "The candidate is male. Use he/him pronouns." : "The candidate is female. Use she/her pronouns.";
-          const fullInstructions = `${genderInstruction}\n${instructions}`.trim();
+          const genderInstruction =
+            gender === "male"
+              ? "The candidate is male. Use he/him pronouns."
+              : "The candidate is female. Use she/her pronouns.";
+          const fullInstructions =
+            `${genderInstruction}\n${instructions}`.trim();
           await runRewritePipeline(tailoring.variant_id, fullInstructions, "");
           timer("rewriting", t);
 
@@ -167,17 +220,36 @@ app.post(
           const scores = await runReviewPipeline(tailoring.variant_id);
           timer("judging", t);
 
-          currentJob = { status: "complete", step: null, variant_id: tailoring.variant_id, scores, format: "standard", error: null };
+          currentJob = {
+            status: "complete",
+            step: null,
+            variant_id: tailoring.variant_id,
+            scores,
+            format: "standard",
+            error: null,
+          };
         }
         timer("TOTAL pipeline", pipelineStart);
-        log("pipeline", `Complete. Variant: ${tailoring.variant_id} Format: ${currentJob.format}`, null, SEVERITY.INFO);
+        log(
+          "pipeline",
+          `Complete. Variant: ${tailoring.variant_id} Format: ${currentJob.format}`,
+          null,
+          SEVERITY.INFO,
+        );
       } catch (err) {
-        currentJob = { status: "error", step: null, variant_id: null, format, error: err.message };
-        timer("FAILED at " + currentJob.step, pipelineStart);
+        const failedStep = currentJob?.step || "unknown";
+        currentJob = {
+          status: "error",
+          step: null,
+          variant_id: null,
+          format,
+          error: err.message,
+        };
+        timer("FAILED at " + failedStep, pipelineStart);
         log("pipeline", "Pipeline failed", err);
       }
     })();
-  }
+  },
 );
 
 app.post("/api/regenerate", async (req, res) => {
@@ -203,20 +275,43 @@ app.post("/api/regenerate", async (req, res) => {
     }
 
     const t = Date.now();
-    const instructions = fs.existsSync(path.join(UPLOAD_ROOT, "instructions.txt"))
+    const instructions = fs.existsSync(
+      path.join(UPLOAD_ROOT, "instructions.txt"),
+    )
       ? fs.readFileSync(path.join(UPLOAD_ROOT, "instructions.txt"), "utf-8")
       : "";
     const gender = fs.existsSync(path.join(UPLOAD_ROOT, "gender.txt"))
       ? fs.readFileSync(path.join(UPLOAD_ROOT, "gender.txt"), "utf-8").trim()
       : "female";
-    const genderInstruction = gender === "male" ? "The candidate is male. Use he/him pronouns." : "The candidate is female. Use she/her pronouns.";
-    const minReminder = "IMPORTANT: Return exactly 4 project objects. Use NONE for empty slots. Every text field must use 85%+ of its max character budget. Real project descriptions must be at least 200 characters each.";
-    const fullInstructions = `${genderInstruction}\n${minReminder}\n${instructions}`.trim();
-    const fullFeedback = feedback ? `${minReminder}\n\nUser feedback: ${feedback}` : "";
+    const genderInstruction =
+      gender === "male"
+        ? "The candidate is male. Use he/him pronouns."
+        : "The candidate is female. Use she/her pronouns.";
+    const minReminder =
+      "IMPORTANT: Return exactly 4 project objects. Use NONE for empty slots. Every text field must use 85%+ of its max character budget. Real project descriptions must be at least 200 characters each.";
+    const fullInstructions =
+      `${genderInstruction}\n${minReminder}\n${instructions}`.trim();
+    const fullFeedback = feedback
+      ? `${minReminder}\n\nUser feedback: ${feedback}`
+      : "";
     const previousCv = variant.variant_json || null;
-    const result = await runRewritePipeline(variantId, fullInstructions, fullFeedback, previousCv);
-    log("regenerate", `${((Date.now() - t) / 1000).toFixed(1)}s`, null, SEVERITY.INFO);
-    res.json({ ok: true, variant_json: result.variant_json, variant_id: variantId });
+    const result = await runRewritePipeline(
+      variantId,
+      fullInstructions,
+      fullFeedback,
+      previousCv,
+    );
+    log(
+      "regenerate",
+      `${((Date.now() - t) / 1000).toFixed(1)}s`,
+      null,
+      SEVERITY.INFO,
+    );
+    res.json({
+      ok: true,
+      variant_json: result.variant_json,
+      variant_id: variantId,
+    });
   } catch (err) {
     log("regenerate", "Regenerate failed", err);
     res.status(500).json({ ok: false, error: err.message });
@@ -234,8 +329,17 @@ app.post("/api/regenerate/24014", async (req, res) => {
   try {
     const t = Date.now();
     const result = await run24014FeedbackPipeline(variantId, feedback);
-    log("regenerate/24014", `${((Date.now() - t) / 1000).toFixed(1)}s`, null, SEVERITY.INFO);
-    res.json({ ok: true, variant_json: result.variant_json, variant_id: variantId });
+    log(
+      "regenerate/24014",
+      `${((Date.now() - t) / 1000).toFixed(1)}s`,
+      null,
+      SEVERITY.INFO,
+    );
+    res.json({
+      ok: true,
+      variant_json: result.variant_json,
+      variant_id: variantId,
+    });
   } catch (err) {
     log("regenerate/24014", "Regenerate failed", err);
     res.status(500).json({ ok: false, error: err.message });
@@ -252,7 +356,9 @@ app.get("/api/status", (req, res) => {
 app.get("/api/music", (req, res) => {
   const musicDir = path.join(ROOT, "music");
   if (!fs.existsSync(musicDir)) return res.json({ ok: true, files: [] });
-  const files = fs.readdirSync(musicDir).filter((f) => f.toLowerCase().endsWith(".mid"));
+  const files = fs
+    .readdirSync(musicDir)
+    .filter((f) => f.toLowerCase().endsWith(".mid"));
   res.json({ ok: true, files });
 });
 
@@ -267,7 +373,9 @@ app.get("/api/result", (req, res) => {
   }
   const vj = { ...variant.variant_json };
   if (vj.projects) {
-    vj.projects = vj.projects.filter((p) => p.title !== "NONE" && p.description !== "NONE");
+    vj.projects = vj.projects.filter(
+      (p) => p.title !== "NONE" && p.description !== "NONE",
+    );
   }
   res.json({ ok: true, variant_id: variant.id, variant_json: vj });
 });
@@ -283,7 +391,9 @@ app.get("/api/render/24014", (req, res) => {
   }
   const vj = variant.variant_json;
   if (vj?.format !== "24014") {
-    return res.status(400).json({ ok: false, error: "Variant is not 24014 format" });
+    return res
+      .status(400)
+      .json({ ok: false, error: "Variant is not 24014 format" });
   }
   const mp = getMasterProfile(variant.master_profile_id);
   res.json({
@@ -304,7 +414,9 @@ app.get("/api/render", (req, res) => {
   }
   const mp = getMasterProfile(variant.master_profile_id);
   if (!mp) {
-    return res.status(404).json({ ok: false, error: "Master profile not found" });
+    return res
+      .status(404)
+      .json({ ok: false, error: "Master profile not found" });
   }
 
   const portraitRelative = mp.portrait_path
@@ -313,9 +425,10 @@ app.get("/api/render", (req, res) => {
 
   const profile = {
     name: mp.profile_json.candidate?.full_name || "Unknown",
-    department: variant.variant_json.department
-      || mp.profile_json.candidate?.primary_title
-      || "Consulting",
+    department:
+      variant.variant_json.department ||
+      mp.profile_json.candidate?.primary_title ||
+      "Consulting",
     portrait_url: portraitRelative,
   };
 
@@ -324,22 +437,29 @@ app.get("/api/render", (req, res) => {
 
   const config = {
     logo_url: "/images/branding/temus_logo_reversed.png",
-    confidential_text: "Confidential \u2014 Temus Resource Management Office @ 2026",
+    confidential_text:
+      "Confidential \u2014 Temus Resource Management Office @ 2026",
     tracker_code: trackerCode,
   };
 
-  const TAG_CATEGORIES = ["design", "research", "delivery", "engineering", "tools"];
+  const TAG_CATEGORIES = [
+    "design",
+    "research",
+    "delivery",
+    "engineering",
+    "tools",
+  ];
   const rewrite = { ...variant.variant_json };
   if (rewrite.competencies?.tags) {
     rewrite.competencies.tags = rewrite.competencies.tags.map((t, i) =>
       typeof t === "string"
         ? { label: t, category: TAG_CATEGORIES[i % TAG_CATEGORIES.length] }
-        : t
+        : t,
     );
   }
   if (rewrite.projects) {
     rewrite.projects = rewrite.projects.filter(
-      (p) => p.title !== "NONE" && p.description !== "NONE"
+      (p) => p.title !== "NONE" && p.description !== "NONE",
     );
   }
 
@@ -363,23 +483,32 @@ app.get("/api/export/word", async (req, res) => {
   }
   const mp = getMasterProfile(variant.master_profile_id);
   if (!mp) {
-    return res.status(404).json({ ok: false, error: "Master profile not found" });
+    return res
+      .status(404)
+      .json({ ok: false, error: "Master profile not found" });
   }
 
   const profile = {
     name: mp.profile_json.candidate?.full_name || "Unknown",
-    department: variant.variant_json.department
-      || mp.profile_json.candidate?.primary_title
-      || "Consulting",
+    department:
+      variant.variant_json.department ||
+      mp.profile_json.candidate?.primary_title ||
+      "Consulting",
   };
 
-  const TAG_CATEGORIES = ["design", "research", "delivery", "engineering", "tools"];
+  const TAG_CATEGORIES = [
+    "design",
+    "research",
+    "delivery",
+    "engineering",
+    "tools",
+  ];
   const rewrite = { ...variant.variant_json };
   if (rewrite.competencies?.tags) {
     rewrite.competencies.tags = rewrite.competencies.tags.map((t, i) =>
       typeof t === "string"
         ? { label: t, category: TAG_CATEGORIES[i % TAG_CATEGORIES.length] }
-        : t
+        : t,
     );
   }
 
@@ -390,7 +519,10 @@ app.get("/api/export/word", async (req, res) => {
   try {
     const buffer = await buildCvDocx({ profile, rewrite, config });
     const filename = `${mp.slug}-cv.docx`;
-    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+    res.setHeader(
+      "Content-Type",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    );
     res.setHeader("Content-Disposition", `inline; filename="${filename}"`);
     res.send(buffer);
   } catch (err) {
@@ -410,7 +542,9 @@ app.get("/api/export/word/24014", async (req, res) => {
   }
   const vj = variant.variant_json;
   if (vj?.format !== "24014") {
-    return res.status(400).json({ ok: false, error: "Variant is not 24014 format" });
+    return res
+      .status(400)
+      .json({ ok: false, error: "Variant is not 24014 format" });
   }
   const mp = getMasterProfile(variant.master_profile_id);
   const slug = mp?.slug || "cv";
@@ -418,7 +552,10 @@ app.get("/api/export/word/24014", async (req, res) => {
   try {
     const buffer = await build24014Docx({ data: vj, slug });
     const filename = `${slug}-24014.docx`;
-    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+    res.setHeader(
+      "Content-Type",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    );
     res.setHeader("Content-Disposition", `inline; filename="${filename}"`);
     res.send(buffer);
   } catch (err) {
@@ -433,6 +570,10 @@ app.get("/api/review", async (req, res) => {
     return res.status(400).json({ ok: false, error: "variant_id is required" });
   }
   try {
+    const variant = getVariant(variant_id);
+    if (variant?.variant_json?.format === "24014") {
+      return res.json({ ok: true, scores: [] });
+    }
     const scores = await runReviewPipeline(variant_id);
     res.json({ ok: true, scores });
   } catch (err) {
@@ -459,7 +600,10 @@ app.get("/api/tracker", (req, res) => {
 });
 
 app.use((err, req, res, _next) => {
-  if (err instanceof multer.MulterError || err.message?.startsWith("Invalid file type")) {
+  if (
+    err instanceof multer.MulterError ||
+    err.message?.startsWith("Invalid file type")
+  ) {
     return res.status(400).json({ ok: false, error: err.message });
   }
   log("middleware", "Unhandled error", err);
@@ -468,5 +612,10 @@ app.use((err, req, res, _next) => {
 
 const PORT = parseInt(process.env.PORT || "5678", 10) + 1;
 app.listen(PORT, () => {
-  log("server", `API listening on http://localhost:${PORT}`, null, SEVERITY.INFO);
+  log(
+    "server",
+    `API listening on http://localhost:${PORT}`,
+    null,
+    SEVERITY.INFO,
+  );
 });

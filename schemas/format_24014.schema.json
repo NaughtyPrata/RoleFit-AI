@@ -11,6 +11,7 @@
       "properties": {
         "name_of_staff": { "type": "string" },
         "designation": { "type": "string" },
+        "years_of_experience": { "type": "string" },
         "gender": { "type": "string" },
         "citizenship": { "type": "string" },
         "country_of_residence": { "type": "string" }
@@ -44,7 +45,7 @@
         "properties": {
           "period": { "type": "string" },
           "appointment": { "type": "string" },
-          "responsibilities": { "type": "string" }
+          "responsibilities": { "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }] }
         }
       }
     },
@@ -63,7 +64,21 @@
       "type": "object",
       "properties": {
         "email": { "type": "string" },
-        "phone": { "type": "string" }
+        "phone": { "type": "string" },
+        "sites": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sn": { "type": "string" },
+              "name_of_company": { "type": "string" },
+              "contract_details": { "type": "string" },
+              "total_value_of_contract": { "type": "string" },
+              "percentage_of_work_completed": { "type": "string" },
+              "date_of_completion": { "type": "string" }
+            }
+          }
+        }
       }
     }
   }
