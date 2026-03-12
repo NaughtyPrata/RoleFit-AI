@@ -1,11 +1,6 @@
 """
-Module: effect_error.py
-Type: Effect module
-Purpose: Centralized error handling for all Python scripts
-
-Depends on: None
-Used by: effect_extract_jd_text.py, effect_extract_portrait.py, effect_convert_pptx_to_images.py
-Side effects: Writes to stderr
+Module: effect_error
+Purpose: Centralized error handling for extraction microservice
 """
 
 import sys

@@ -1,0 +1,16 @@
+# Extraction microservice - CV Generator
+# Install with: pip install -r requirements.txt
+
+# Web framework
+fastapi>=0.109.0
+uvicorn[standard]>=0.27.0
+python-multipart>=0.0.6
+
+# PPTX text extraction
+python-pptx>=0.6.23
+
+# Image Processing
+Pillow>=10.4.0
+
+# JD PDF Text Extraction
+pdfplumber>=0.11.0
