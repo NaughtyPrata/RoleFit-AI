@@ -599,6 +599,20 @@ app.get("/api/tracker", (req, res) => {
   });
 });
 
+// Serve static assets and built frontend in production
+app.use("/images", express.static(path.join(ROOT, "images")));
+app.use("/portraits", express.static(path.join(ROOT, "portraits")));
+app.use("/uploads", express.static(path.join(ROOT, "uploads")));
+const distPath = path.join(ROOT, "dist");
+if (fs.existsSync(distPath)) {
+  app.use(express.static(distPath));
+  app.get("*", (req, res, next) => {
+    if (!req.path.startsWith("/api")) {
+      res.sendFile(path.join(distPath, "index.html"));
+    } else next();
+  });
+}
+
 app.use((err, req, res, _next) => {
   if (
     err instanceof multer.MulterError ||
