@@ -12,5 +12,15 @@ export default defineConfig(({ mode }) => {
         "/api": `http://localhost:${apiPort}`,
       },
     },
+    build: {
+      rollupOptions: {
+        input: {
+          main: "index.html",
+          "cv-review": "cv-review.html",
+          "cv-output": "cv-output.html",
+          "cv-output-24014": "cv-output-24014.html",
+        },
+      },
+    },
   };
 });
