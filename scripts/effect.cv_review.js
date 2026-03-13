@@ -54,7 +54,11 @@ async function loadVariant(variantId) {
   try {
     const res = await fetch(`${API_BASE}/result?variant_id=${variantId}`);
     const data = await res.json();
-    if (data.ok && data.variant_json && Object.keys(data.variant_json).length > 0) {
+    if (
+      data.ok &&
+      data.variant_json &&
+      Object.keys(data.variant_json).length > 0
+    ) {
       return data.variant_json;
     }
   } catch (err) {
@@ -119,12 +123,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!variantId) return;
     const feedback = e.detail?.feedback || "";
     const btn = document.querySelector(".btn-regenerate");
+    const btnAccept = document.querySelector(".btn-accept");
+    const input = document.querySelector(".feedback-input");
     const is24014 = currentVariantJson?.format === "24014";
-    const regenUrl = is24014 ? `${API_BASE}/regenerate/24014` : `${API_BASE}/regenerate`;
+    const regenUrl = is24014
+      ? `${API_BASE}/regenerate/24014`
+      : `${API_BASE}/regenerate`;
     if (btn) {
       btn.disabled = true;
       btn.textContent = "Regenerating...";
     }
+    if (btnAccept) btnAccept.disabled = true;
+    if (input) input.disabled = true;
 
     try {
       const res = await fetch(regenUrl, {
@@ -132,10 +142,23 @@ document.addEventListener("DOMContentLoaded", async () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ variant_id: variantId, feedback }),
       });
-      const data = await res.json();
-      if (data.ok && data.variant_json) {
+      const text = await res.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (parseErr) {
+        if (res.status === 502 || res.status === 504 || text.startsWith("<")) {
+          throw new Error(
+            "Regeneration timed out. The AI may be slow—please try again. " +
+              "If this persists, ask your admin to increase the proxy timeout.",
+          );
+        }
+        throw parseErr;
+      }
+      if (res.ok && data.ok && data.variant_json) {
         currentVariantJson = data.variant_json;
         content.setData(data.variant_json);
+        if (input) input.value = "";
         renderScoresLoading();
         const scores = await loadReviewScores(variantId);
         if (scores) {
@@ -145,12 +168,17 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
     } catch (err) {
       log("effect.cv_review", "Regenerate failed", err);
-      showUserError("Regeneration failed: " + (err instanceof Error ? err.message : String(err)));
+      showUserError(
+        "Regeneration failed: " +
+          (err instanceof Error ? err.message : String(err)),
+      );
     } finally {
       if (btn) {
         btn.disabled = false;
         btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10"/><path d="M20.49 15a9 9 0 0 1-14.85 3.36L1 14"/></svg> Regenerate`;
       }
+      if (btnAccept) btnAccept.disabled = false;
+      if (input) input.disabled = false;
     }
   });
 

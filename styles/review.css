@@ -189,6 +189,12 @@
   color: var(--app-text-muted);
 }
 
+.feedback-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  background: var(--app-bg);
+}
+
 .sidebar-actions {
   display: flex;
   flex-direction: column;
@@ -212,9 +218,14 @@
   transition: background 0.15s, color 0.15s;
 }
 
-.btn-regenerate:hover {
+.btn-regenerate:hover:not(:disabled) {
   background: var(--app-accent);
   color: var(--app-surface);
+}
+
+.btn-regenerate:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .btn-accept {
@@ -230,6 +241,11 @@
   transition: opacity 0.15s;
 }
 
-.btn-accept:hover {
+.btn-accept:hover:not(:disabled) {
   opacity: 0.9;
+}
+
+.btn-accept:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
