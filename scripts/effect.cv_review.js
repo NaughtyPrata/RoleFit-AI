@@ -42,7 +42,7 @@ function renderScoresLoading() {
   scoresContainer.innerHTML = "";
   ["Relevance", "Narrative", "Accuracy"].forEach((label) => {
     const card = document.createElement("app-review-score-card");
-    card.setAttribute("score", "...");
+    card.setAttribute("score", "0");
     card.setAttribute("label", label);
     card.setAttribute("model", "Judging...");
     card.setAttribute("focus", "");

@@ -132,7 +132,8 @@ app.post(
     if (format === "24014" && !cvDocxFile) {
       return res.status(400).json({
         ok: false,
-        error: "GovTech 24014 requires both CV (.pptx) and GovTech 24014 CV (.docx)",
+        error:
+          "GovTech 24014 requires both CV (.pptx) and GovTech 24014 CV (.docx)",
       });
     }
 
@@ -192,8 +193,10 @@ app.post(
           updateVariantJson(tailoring.variant_id, assembled);
           timer("assembling", t);
 
-          // Skip review pipeline for 24014 — no word-count constraints on this format
-          const scores = [];
+          currentJob.step = "judging";
+          t = Date.now();
+          const scores = await runReviewPipeline(tailoring.variant_id);
+          timer("judging", t);
 
           currentJob = {
             status: "complete",
@@ -570,10 +573,6 @@ app.get("/api/review", async (req, res) => {
     return res.status(400).json({ ok: false, error: "variant_id is required" });
   }
   try {
-    const variant = getVariant(variant_id);
-    if (variant?.variant_json?.format === "24014") {
-      return res.json({ ok: true, scores: [] });
-    }
     const scores = await runReviewPipeline(variant_id);
     res.json({ ok: true, scores });
   } catch (err) {
