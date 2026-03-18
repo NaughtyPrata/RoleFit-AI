@@ -553,7 +553,15 @@ app.get("/api/export/word/24014", async (req, res) => {
   const slug = mp?.slug || "cv";
 
   try {
-    const buffer = await build24014Docx({ data: vj, slug });
+    const logoPath = path.join(ROOT, "images", "branding", "temus_logo_normal.png");
+    const logoPngBuffer = fs.existsSync(logoPath)
+      ? fs.readFileSync(logoPath)
+      : null;
+    const buffer = await build24014Docx({
+      data: vj,
+      slug,
+      logoPngBuffer,
+    });
     const filename = `${slug}-24014.docx`;
     res.setHeader(
       "Content-Type",

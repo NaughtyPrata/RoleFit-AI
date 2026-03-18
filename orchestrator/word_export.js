@@ -21,6 +21,8 @@ import {
   TableCell,
   BorderStyle,
   WidthType,
+  ImageRun,
+  AlignmentType,
 } from "docx";
 
 const PAGE_MARGIN_TWIPS = 1440;
@@ -240,15 +242,20 @@ function buildFooterSection(config) {
   ];
 }
 
+/** Logo dimensions: scale to ~200px wide (aspect ratio from temus_logo_normal) */
+const LOGO_WIDTH = 200;
+const LOGO_HEIGHT = Math.round((92.2 / 459.5) * LOGO_WIDTH);
+
 /**
  * Build a Word document from GovTech 24014 format data.
  * Uses table-based layout matching the reference 24014 Word template.
  * @param {object} params
  * @param {object} params.data - variant_json with format "24014"
  * @param {string} params.slug - candidate slug for filename
+ * @param {Buffer} params.logoPngBuffer - Temus logo PNG buffer (optional)
  * @returns {Promise<Buffer>}
  */
-export async function build24014Docx({ data, slug }) {
+export async function build24014Docx({ data, slug, logoPngBuffer }) {
   const pp = data.personal_particulars || {};
   const profile = data.profile || {};
   const education = data.education || [];
@@ -271,6 +278,25 @@ export async function build24014Docx({ data, slug }) {
     rows: outerRows,
   });
 
+  const docChildren = [];
+
+  if (logoPngBuffer && logoPngBuffer.length > 0) {
+    const logoImage = new ImageRun({
+      type: "png",
+      data: logoPngBuffer,
+      transformation: { width: LOGO_WIDTH, height: LOGO_HEIGHT },
+    });
+    docChildren.push(
+      new Paragraph({
+        alignment: AlignmentType.LEFT,
+        children: [logoImage],
+        spacing: { after: SPACING_AFTER_MEDIUM },
+      })
+    );
+  }
+
+  docChildren.push(mainTable);
+
   const doc = new Document({
     sections: [
       {
@@ -284,7 +310,7 @@ export async function build24014Docx({ data, slug }) {
             },
           },
         },
-        children: [mainTable],
+        children: docChildren,
       },
     ],
   });
