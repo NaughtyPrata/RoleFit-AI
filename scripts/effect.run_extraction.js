@@ -6,7 +6,10 @@
 
 import { readdirSync } from "fs";
 import { resolve, join } from "path";
-import { runExtractionPipeline, runTailoringPipeline } from "../orchestrator/pipeline.js";
+import {
+  runExtractionPipeline,
+  runTailoringPipeline,
+} from "../orchestrator/pipeline.js";
 import { extractJdText } from "../orchestrator/jd_extractor.js";
 import { closeDb } from "../db/index.js";
 
@@ -45,7 +48,9 @@ async function main() {
   const startTime = Date.now();
 
   try {
-    const jdTextPromise = jdPath ? extractJdText(jdPath) : Promise.resolve(null);
+    const jdTextPromise = jdPath
+      ? extractJdText(jdPath)
+      : Promise.resolve(null);
 
     const [cvResult, jdText] = await Promise.all([
       runExtractionPipeline(pptxPath),
@@ -69,9 +74,15 @@ async function main() {
       console.log(`\n--- Tailoring Results ---`);
       console.log(`Variant ID:    ${tailoringResult.variant_id}`);
       console.log(`JD Role:       ${tailoringResult.jd_parse.role_title}`);
-      console.log(`Mappings:      ${tailoringResult.fit_plan.mapping?.length || 0}`);
-      console.log(`Risks:         ${tailoringResult.fit_plan.risks?.length || 0}`);
-      console.log(`Deemphasis:    ${tailoringResult.fit_plan.deemphasis?.length || 0}`);
+      console.log(
+        `Mappings:      ${tailoringResult.fit_plan.mapping?.length || 0}`
+      );
+      console.log(
+        `Risks:         ${tailoringResult.fit_plan.risks?.length || 0}`
+      );
+      console.log(
+        `Deemphasis:    ${tailoringResult.fit_plan.deemphasis?.length || 0}`
+      );
     } else {
       console.log("\nNo JD found — skipping tailoring pipeline.");
     }

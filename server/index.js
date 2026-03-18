@@ -153,7 +153,7 @@ app.post(
           "pipeline",
           `${label}: ${((Date.now() - start) / 1000).toFixed(1)}s`,
           null,
-          SEVERITY.INFO,
+          SEVERITY.INFO
         );
       try {
         currentJob.step = "extraction+jd_parse";
@@ -168,7 +168,7 @@ app.post(
         t = Date.now();
         const tailoring = await runTailoringPipeline(
           extraction.master_profile_id,
-          jdText,
+          jdText
         );
         timer("tailoring", t);
 
@@ -237,7 +237,7 @@ app.post(
           "pipeline",
           `Complete. Variant: ${tailoring.variant_id} Format: ${currentJob.format}`,
           null,
-          SEVERITY.INFO,
+          SEVERITY.INFO
         );
       } catch (err) {
         const failedStep = currentJob?.step || "unknown";
@@ -252,7 +252,7 @@ app.post(
         log("pipeline", "Pipeline failed", err);
       }
     })();
-  },
+  }
 );
 
 app.post("/api/regenerate", async (req, res) => {
@@ -279,7 +279,7 @@ app.post("/api/regenerate", async (req, res) => {
 
     const t = Date.now();
     const instructions = fs.existsSync(
-      path.join(UPLOAD_ROOT, "instructions.txt"),
+      path.join(UPLOAD_ROOT, "instructions.txt")
     )
       ? fs.readFileSync(path.join(UPLOAD_ROOT, "instructions.txt"), "utf-8")
       : "";
@@ -302,13 +302,13 @@ app.post("/api/regenerate", async (req, res) => {
       variantId,
       fullInstructions,
       fullFeedback,
-      previousCv,
+      previousCv
     );
     log(
       "regenerate",
       `${((Date.now() - t) / 1000).toFixed(1)}s`,
       null,
-      SEVERITY.INFO,
+      SEVERITY.INFO
     );
     res.json({
       ok: true,
@@ -336,7 +336,7 @@ app.post("/api/regenerate/24014", async (req, res) => {
       "regenerate/24014",
       `${((Date.now() - t) / 1000).toFixed(1)}s`,
       null,
-      SEVERITY.INFO,
+      SEVERITY.INFO
     );
     res.json({
       ok: true,
@@ -377,7 +377,7 @@ app.get("/api/result", (req, res) => {
   const vj = { ...variant.variant_json };
   if (vj.projects) {
     vj.projects = vj.projects.filter(
-      (p) => p.title !== "NONE" && p.description !== "NONE",
+      (p) => p.title !== "NONE" && p.description !== "NONE"
     );
   }
   res.json({ ok: true, variant_id: variant.id, variant_json: vj });
@@ -457,12 +457,12 @@ app.get("/api/render", (req, res) => {
     rewrite.competencies.tags = rewrite.competencies.tags.map((t, i) =>
       typeof t === "string"
         ? { label: t, category: TAG_CATEGORIES[i % TAG_CATEGORIES.length] }
-        : t,
+        : t
     );
   }
   if (rewrite.projects) {
     rewrite.projects = rewrite.projects.filter(
-      (p) => p.title !== "NONE" && p.description !== "NONE",
+      (p) => p.title !== "NONE" && p.description !== "NONE"
     );
   }
 
@@ -511,7 +511,7 @@ app.get("/api/export/word", async (req, res) => {
     rewrite.competencies.tags = rewrite.competencies.tags.map((t, i) =>
       typeof t === "string"
         ? { label: t, category: TAG_CATEGORIES[i % TAG_CATEGORIES.length] }
-        : t,
+        : t
     );
   }
 
@@ -524,7 +524,7 @@ app.get("/api/export/word", async (req, res) => {
     const filename = `${mp.slug}-cv.docx`;
     res.setHeader(
       "Content-Type",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     );
     res.setHeader("Content-Disposition", `inline; filename="${filename}"`);
     res.send(buffer);
@@ -553,7 +553,12 @@ app.get("/api/export/word/24014", async (req, res) => {
   const slug = mp?.slug || "cv";
 
   try {
-    const logoPath = path.join(ROOT, "images", "branding", "temus_logo_normal.png");
+    const logoPath = path.join(
+      ROOT,
+      "images",
+      "branding",
+      "temus_logo_normal.png"
+    );
     const logoPngBuffer = fs.existsSync(logoPath)
       ? fs.readFileSync(logoPath)
       : null;
@@ -565,7 +570,7 @@ app.get("/api/export/word/24014", async (req, res) => {
     const filename = `${slug}-24014.docx`;
     res.setHeader(
       "Content-Type",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     );
     res.setHeader("Content-Disposition", `inline; filename="${filename}"`);
     res.send(buffer);
@@ -637,6 +642,6 @@ app.listen(PORT, () => {
     "server",
     `API listening on http://localhost:${PORT}`,
     null,
-    SEVERITY.INFO,
+    SEVERITY.INFO
   );
 });

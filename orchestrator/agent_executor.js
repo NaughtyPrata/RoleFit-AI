@@ -94,7 +94,10 @@ async function callOpenRouter(agent, prompt, inputData) {
             ? {
                 role: "user",
                 content: [
-                  { type: "text", text: `Slide number: ${inputData.slide_number}` },
+                  {
+                    type: "text",
+                    text: `Slide number: ${inputData.slide_number}`,
+                  },
                   {
                     type: "image_url",
                     image_url: {
@@ -107,7 +110,9 @@ async function callOpenRouter(agent, prompt, inputData) {
         ],
         temperature: agent.params.temperature,
         max_tokens: agent.params.max_tokens,
-        ...(agent.params.hardware_provider && { provider: { order: [agent.params.hardware_provider] } }),
+        ...(agent.params.hardware_provider && {
+          provider: { order: [agent.params.hardware_provider] },
+        }),
       },
       {
         headers: {
@@ -120,21 +125,34 @@ async function callOpenRouter(agent, prompt, inputData) {
     );
   } catch (err) {
     const detail = err.response?.data || err.message;
-    console.error(`[OpenRouter] ${agent.id} error:`, JSON.stringify(detail, null, 2));
-    throw new Error(`OpenRouter call failed for ${agent.id}: ${JSON.stringify(detail)}`);
+    console.error(
+      `[OpenRouter] ${agent.id} error:`,
+      JSON.stringify(detail, null, 2)
+    );
+    throw new Error(
+      `OpenRouter call failed for ${agent.id}: ${JSON.stringify(detail)}`
+    );
   }
 
   const content = response.data.choices[0].message.content;
-  console.log(`[OpenRouter] ${agent.id} raw response length: ${content.length}`);
+  console.log(
+    `[OpenRouter] ${agent.id} raw response length: ${content.length}`
+  );
   const jsonMatch = content.match(/\{[\s\S]*\}/);
   if (!jsonMatch) {
-    console.error(`[OpenRouter] ${agent.id} raw response:`, content.substring(0, 500));
+    console.error(
+      `[OpenRouter] ${agent.id} raw response:`,
+      content.substring(0, 500)
+    );
     throw new Error("OpenRouter response did not contain valid JSON");
   }
   try {
     return JSON.parse(jsonMatch[0]);
   } catch (parseErr) {
-    console.error(`[OpenRouter] ${agent.id} JSON parse failed. First 500 chars:`, jsonMatch[0].substring(0, 500));
+    console.error(
+      `[OpenRouter] ${agent.id} JSON parse failed. First 500 chars:`,
+      jsonMatch[0].substring(0, 500)
+    );
     throw parseErr;
   }
 }
@@ -175,15 +193,21 @@ function checkConstraints(output, schema, prefix = "") {
 
     if (typeof val === "string") {
       if (rule.minLength && val.length < rule.minLength) {
-        violations.push(`${path}: currently ${val.length} chars, minimum is ${rule.minLength}. ADD ${rule.minLength - val.length} more characters.`);
+        violations.push(
+          `${path}: currently ${val.length} chars, minimum is ${rule.minLength}. ADD ${rule.minLength - val.length} more characters.`
+        );
       }
       if (rule.maxLength && val.length > rule.maxLength) {
-        violations.push(`${path}: currently ${val.length} chars, maximum is ${rule.maxLength}. CUT ${val.length - rule.maxLength} characters (about ${Math.ceil((val.length - rule.maxLength) / 5)} words).`);
+        violations.push(
+          `${path}: currently ${val.length} chars, maximum is ${rule.maxLength}. CUT ${val.length - rule.maxLength} characters (about ${Math.ceil((val.length - rule.maxLength) / 5)} words).`
+        );
       }
     }
     if (Array.isArray(val)) {
       if (rule.minItems && val.length < rule.minItems) {
-        violations.push(`${path}: ${val.length} items, need min ${rule.minItems}`);
+        violations.push(
+          `${path}: ${val.length} items, need min ${rule.minItems}`
+        );
       }
       if (rule.maxItems && val.length > rule.maxItems) {
         violations.push(`${path}: ${val.length} items, max ${rule.maxItems}`);
@@ -244,7 +268,9 @@ async function executeAgent(agent, inputData) {
   while (!skipRetries && violations.length > 0 && attempt < MAX_RETRIES) {
     attempt++;
     const report = violations.map((v) => `  FAIL: ${v}`).join("\n");
-    console.warn(`[${agent.id}] Attempt ${attempt} constraint violations:\n${report}`);
+    console.warn(
+      `[${agent.id}] Attempt ${attempt} constraint violations:\n${report}`
+    );
     console.log(`[${agent.id}] Retrying (${attempt}/${MAX_RETRIES})...`);
 
     const fixPrompt = `${prompt}\n\n<constraint_violations>\nYour previous output had these violations. Fix ALL of them:\n${report}\n\nFor OVER violations: shorten the text by removing filler words, adjectives, or redundant phrases until it fits. Count characters carefully.\nFor UNDER violations: expand the text with more specific details, evidence, or outcomes until it meets the minimum.\n\nReturn the full corrected JSON. Do not explain, only output JSON.\n</constraint_violations>`;
@@ -256,15 +282,23 @@ async function executeAgent(agent, inputData) {
   }
 
   if (violations.length > 0 && !skipRetries) {
-    console.warn(`[${agent.id}] Still has violations after ${MAX_RETRIES} retries:\n${violations.map((v) => `  ${v}`).join("\n")}`);
+    console.warn(
+      `[${agent.id}] Still has violations after ${MAX_RETRIES} retries:\n${violations.map((v) => `  ${v}`).join("\n")}`
+    );
   } else if (violations.length > 0 && skipRetries) {
-    console.log(`[${agent.id}] ${violations.length} violation(s) — will be fixed by field-fixer`);
+    console.log(
+      `[${agent.id}] ${violations.length} violation(s) — will be fixed by field-fixer`
+    );
   } else if (attempt > 0) {
-    console.log(`[${agent.id}] All constraints passed after ${attempt} retry(s)`);
+    console.log(
+      `[${agent.id}] All constraints passed after ${attempt} retry(s)`
+    );
   }
 
   const duration = Date.now() - startTime;
-  console.log(`[${agent.id}] completed in ${duration}ms (model: ${agent.model})`);
+  console.log(
+    `[${agent.id}] completed in ${duration}ms (model: ${agent.model})`
+  );
 
   return {
     data: validated,
@@ -296,7 +330,9 @@ async function fixTextField(tag, text, minLength, maxLength) {
     const target = over ? maxLength : minLength;
     const ceiling = maxLength !== Infinity ? maxLength : target + 50;
 
-    console.log(`${tag} Attempt ${i + 1}: ${current.length} chars (${direction} by ${diff} to reach ${over ? `≤${maxLength}` : `≥${minLength}`})`);
+    console.log(
+      `${tag} Attempt ${i + 1}: ${current.length} chars (${direction} by ${diff} to reach ${over ? `≤${maxLength}` : `≥${minLength}`})`
+    );
 
     const sysPrompt = over
       ? `You are a precise text editor. The text is ${current.length} characters — ${diff} over the limit of ${maxLength}. Remove exactly ~${diff} characters of filler words or redundant phrases. Allowed range: ${minLength}-${maxLength}. Do NOT rewrite from scratch. Keep original structure. End with a complete sentence. Return ONLY valid JSON: {"text": "..."}. No markdown.`
@@ -334,9 +370,13 @@ async function fixTextField(tag, text, minLength, maxLength) {
 
       current = newText;
 
-      const inRange = (maxLength === Infinity || current.length <= maxLength) && current.length >= minLength;
+      const inRange =
+        (maxLength === Infinity || current.length <= maxLength) &&
+        current.length >= minLength;
       if (inRange) {
-        console.log(`${tag} PASS at attempt ${i + 1}: ${text.length} → ${current.length} chars`);
+        console.log(
+          `${tag} PASS at attempt ${i + 1}: ${text.length} → ${current.length} chars`
+        );
         return current;
       }
     } catch (err) {
@@ -344,7 +384,9 @@ async function fixTextField(tag, text, minLength, maxLength) {
     }
   }
 
-  console.warn(`${tag} GAVE UP after ${FIELD_FIX_MAX_ATTEMPTS} attempts: ${text.length} → ${current.length} chars`);
+  console.warn(
+    `${tag} GAVE UP after ${FIELD_FIX_MAX_ATTEMPTS} attempts: ${text.length} → ${current.length} chars`
+  );
   return current;
 }
 
@@ -358,7 +400,13 @@ async function fixOverflowFields(output, schema) {
     const min = descRule.minLength || 0;
     const max = descRule.maxLength || Infinity;
     if ((min > 0 && len < min) || (max !== Infinity && len > max)) {
-      tasks.push({ field: "description", tag: "[groq-description]", text: result.description, min, max });
+      tasks.push({
+        field: "description",
+        tag: "[groq-description]",
+        text: result.description,
+        min,
+        max,
+      });
     }
   }
 
@@ -368,7 +416,13 @@ async function fixOverflowFields(output, schema) {
     const min = narRule.minLength || 0;
     const max = narRule.maxLength || Infinity;
     if ((min > 0 && len < min) || (max !== Infinity && len > max)) {
-      tasks.push({ field: "narrative", tag: "[groq-narrative]", text: result.competencies.narrative, min, max });
+      tasks.push({
+        field: "narrative",
+        tag: "[groq-narrative]",
+        text: result.competencies.narrative,
+        min,
+        max,
+      });
     }
   }
 
@@ -382,8 +436,17 @@ async function fixOverflowFields(output, schema) {
       result.projects.forEach((p, i) => {
         if (p.title === "NONE" || p.description === "NONE") return;
         const len = p.description.length;
-        if ((minLen > 0 && len < minLen) || (maxLen !== Infinity && len > maxLen)) {
-          tasks.push({ field: `project-${i}`, tag: `[groq-project-${i}]`, text: p.description, min: minLen, max: maxLen });
+        if (
+          (minLen > 0 && len < minLen) ||
+          (maxLen !== Infinity && len > maxLen)
+        ) {
+          tasks.push({
+            field: `project-${i}`,
+            tag: `[groq-project-${i}]`,
+            text: p.description,
+            min: minLen,
+            max: maxLen,
+          });
         }
       });
     }
@@ -394,7 +457,9 @@ async function fixOverflowFields(output, schema) {
     return result;
   }
 
-  console.log(`[groq] Fixing ${tasks.length} field(s) in parallel: ${tasks.map((t) => t.field).join(", ")}`);
+  console.log(
+    `[groq] Fixing ${tasks.length} field(s) in parallel: ${tasks.map((t) => t.field).join(", ")}`
+  );
   const fixed = await Promise.all(
     tasks.map((t) => fixTextField(t.tag, t.text, t.min, t.max))
   );
@@ -414,4 +479,11 @@ async function fixOverflowFields(output, schema) {
   return result;
 }
 
-export { executeAgent, loadPrompt, loadSchema, validateOutput, fixOverflowFields, checkConstraints };
+export {
+  executeAgent,
+  loadPrompt,
+  loadSchema,
+  validateOutput,
+  fixOverflowFields,
+  checkConstraints,
+};

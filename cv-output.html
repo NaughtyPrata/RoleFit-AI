@@ -1,36 +1,46 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <!-- No inline or internal CSS styles are allowed. -->
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CV Output — CV Generator</title>
-  <meta name="description" content="Export your tailored CV as PDF." />
-  <meta name="robots" content="noindex, nofollow" />
-  <link rel="icon" href="/favicon.ico" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles/main.css" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-</head>
-<body class="cv-output-page">
-  <div id="main-content">
-  <div class="cv-viewport-wrapper" id="viewport-wrapper">
-    <app-cv-canvas id="cv-canvas"></app-cv-canvas>
-  </div>
+  <head>
+    <!-- No inline or internal CSS styles are allowed. -->
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CV Output — CV Generator</title>
+    <meta name="description" content="Export your tailored CV as PDF." />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles/main.css" />
+  </head>
 
-  <div class="cv-toolbar" id="toolbar">
-    <button id="btn-back-edit" class="cv-toolbar-btn--secondary">Back to edit page</button>
-    <button id="btn-new-cv" class="cv-toolbar-btn--secondary">Generate a new CV</button>
-    <button id="btn-export-pdf">Export PDF</button>
-    <button id="btn-export-word" class="cv-toolbar-btn--secondary">Export Word</button>
-  </div>
-  </div>
+  <body class="cv-output-page">
+    <div id="main-content">
+      <div class="cv-viewport-wrapper" id="viewport-wrapper">
+        <app-cv-canvas id="cv-canvas"></app-cv-canvas>
+      </div>
 
-  <script type="module" src="/scripts/effect.cv_viewport.js"></script>
-  <script type="module" src="/scripts/effect.cv_dummy_data.js"></script>
+      <div class="cv-toolbar" id="toolbar">
+        <button id="btn-back-edit" class="cv-toolbar-btn--secondary">
+          Back to edit page
+        </button>
+        <button id="btn-new-cv" class="cv-toolbar-btn--secondary">
+          Generate a new CV
+        </button>
+        <button id="btn-export-pdf">Export PDF</button>
+        <button id="btn-export-pptx" class="cv-toolbar-btn--secondary">
+          Export PPTX
+        </button>
+        <button id="btn-export-word" class="cv-toolbar-btn--secondary">
+          Export Word
+        </button>
+      </div>
+    </div>
 
-</body>
+    <script type="module" src="/scripts/effect.cv_viewport.js"></script>
+    <script type="module" src="/scripts/effect.cv_dummy_data.js"></script>
+  </body>
 </html>

@@ -43,7 +43,7 @@ function normalizeAppointment(appointment) {
         .split(/\s-\s/g)
         .flatMap((part) => part.split(/\s*\/\s*/g))
         .map((part) => part.trim())
-        .filter(Boolean),
+        .filter(Boolean)
     )
     .join(", ");
 }
@@ -60,7 +60,8 @@ function render24014(doc, data) {
 
   html += '<table class="f24014-outer-table">';
 
-  html += '<tr><td class="f24014-header-cell">I. PERSONAL PARTICULARS</td></tr>';
+  html +=
+    '<tr><td class="f24014-header-cell">I. PERSONAL PARTICULARS</td></tr>';
   html += '<tr><td class="f24014-content-cell">';
   html += '<table class="f24014-inner-table">';
   html += `<tr><td class="f24014-label">Name of Staff:</td><td class="f24014-value">${escapeHtml(pp.name_of_staff || "")}</td></tr>`;
@@ -71,7 +72,8 @@ function render24014(doc, data) {
   html += `<tr><td class="f24014-label">Country of Residence:</td><td class="f24014-value">${escapeHtml(pp.country_of_residence || "")}</td></tr>`;
   html += "</table></td></tr>";
 
-  html += '<tr><td class="f24014-header-cell">II. PROFILE (Brief description of past and present work portfolio)</td></tr>';
+  html +=
+    '<tr><td class="f24014-header-cell">II. PROFILE (Brief description of past and present work portfolio)</td></tr>';
   html += '<tr><td class="f24014-content-cell">';
   if (profile.narrative) {
     html += `<div class="f24014-narrative">${escapeHtml(profile.narrative)}</div>`;
@@ -104,12 +106,16 @@ function render24014(doc, data) {
   }
   html += "</td></tr>";
 
-  html += '<tr><td class="f24014-header-cell">III. EDUCATION / PROFESSIONAL QUALIFICATIONS / CERTIFICATIONS</td></tr>';
+  html +=
+    '<tr><td class="f24014-header-cell">III. EDUCATION / PROFESSIONAL QUALIFICATIONS / CERTIFICATIONS</td></tr>';
   html += '<tr><td class="f24014-content-cell">';
   if (education.length) {
-    html += '<table class="f24014-inner-table"><thead><tr><th>Period</th><th>Discipline / University (Name and Country) / Certifications</th></tr></thead><tbody>';
+    html +=
+      '<table class="f24014-inner-table"><thead><tr><th>Period</th><th>Discipline / University (Name and Country) / Certifications</th></tr></thead><tbody>';
     for (const e of education) {
-      const combined = [e.discipline || "", e.institution || ""].filter(Boolean).join(" / ");
+      const combined = [e.discipline || "", e.institution || ""]
+        .filter(Boolean)
+        .join(" / ");
       html += `<tr><td>${escapeHtml(e.period || "")}</td><td>${escapeHtml(combined)}</td></tr>`;
     }
     html += "</tbody></table>";
@@ -119,7 +125,8 @@ function render24014(doc, data) {
   html += '<tr><td class="f24014-header-cell">IV. EMPLOYMENT HISTORY</td></tr>';
   html += '<tr><td class="f24014-content-cell">';
   if (employment.length) {
-    html += '<table class="f24014-inner-table"><thead><tr><th>Period</th><th>Appointment / Organisations</th><th>Responsibilities</th></tr></thead><tbody>';
+    html +=
+      '<table class="f24014-inner-table"><thead><tr><th>Period</th><th>Appointment / Organisations</th><th>Responsibilities</th></tr></thead><tbody>';
     for (const emp of employment) {
       const respList = normalizeResponsibilities(emp.responsibilities);
       const respHtml = respList.length
@@ -131,14 +138,18 @@ function render24014(doc, data) {
   }
   html += "</td></tr>";
 
-  html += '<tr><td class="f24014-header-cell">V. PROFESSIONAL / TECHNICAL EXPERIENCE RELEVANT TO THIS TENDER (e.g. experience on pre-requisite skill sets, length and period of exposure etc.)</td></tr>';
+  html +=
+    '<tr><td class="f24014-header-cell">V. PROFESSIONAL / TECHNICAL EXPERIENCE RELEVANT TO THIS TENDER (e.g. experience on pre-requisite skill sets, length and period of exposure etc.)</td></tr>';
   html += '<tr><td class="f24014-content-cell">';
-  html += '<table class="f24014-inner-table"><thead><tr><th>S/N</th><th>Areas of experience</th><th>Number of year(s)</th></tr></thead><tbody>';
+  html +=
+    '<table class="f24014-inner-table"><thead><tr><th>S/N</th><th>Areas of experience</th><th>Number of year(s)</th></tr></thead><tbody>';
   let sn = 1;
   for (const cat of tech) {
     for (const b of cat.bullets || []) {
       const m = (b || "").match(/^(.+?)\s*[–-]\s*(\d+(?:\.\d+)?)\+?\s*years?/i);
-      const area = m ? m[1].trim() : (b || "").replace(/\s*[–-]\s*\d+.*$/, "").trim() || b;
+      const area = m
+        ? m[1].trim()
+        : (b || "").replace(/\s*[–-]\s*\d+.*$/, "").trim() || b;
       const years = m ? m[2] : "";
       html += `<tr><td>${sn++}</td><td>${escapeHtml(area)}</td><td>${escapeHtml(years)}</td></tr>`;
     }
@@ -148,7 +159,8 @@ function render24014(doc, data) {
   html += '<tr><td class="f24014-header-cell">VI. REFERENCE SITES</td></tr>';
   html += '<tr><td class="f24014-content-cell">';
   if (Array.isArray(ref.sites) && ref.sites.length) {
-    html += '<table class="f24014-inner-table"><thead><tr><th>S/N</th><th>Name of Company (i.e. Customer)</th><th>Details of Past / Current Contracts executed by the Supplier</th><th>Total Value of Contract</th><th>Percentage of Work Completed</th><th>Date of Completion</th></tr></thead><tbody>';
+    html +=
+      '<table class="f24014-inner-table"><thead><tr><th>S/N</th><th>Name of Company (i.e. Customer)</th><th>Details of Past / Current Contracts executed by the Supplier</th><th>Total Value of Contract</th><th>Percentage of Work Completed</th><th>Date of Completion</th></tr></thead><tbody>';
     for (const s of ref.sites) {
       html += `<tr><td>${escapeHtml(s.sn || "")}</td><td>${escapeHtml(s.name_of_company || "")}</td><td>${escapeHtml(s.contract_details || "")}</td><td>${escapeHtml(s.total_value_of_contract || "")}</td><td>${escapeHtml(s.percentage_of_work_completed || "")}</td><td>${escapeHtml(s.date_of_completion || "")}</td></tr>`;
     }
@@ -195,7 +207,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   try {
-    const res = await fetch(`${API_BASE}/render/24014?variant_id=${encodeURIComponent(variantId)}`);
+    const res = await fetch(
+      `${API_BASE}/render/24014?variant_id=${encodeURIComponent(variantId)}`
+    );
     const data = await res.json();
 
     if (!data.ok) {

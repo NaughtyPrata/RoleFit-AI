@@ -3,7 +3,16 @@
   "$id": "master_profile.schema.json",
   "title": "MasterProfile",
   "type": "object",
-  "required": ["candidate", "summary", "skills", "experience", "education", "certifications", "projects", "evidence_index"],
+  "required": [
+    "candidate",
+    "summary",
+    "skills",
+    "experience",
+    "education",
+    "certifications",
+    "projects",
+    "evidence_index"
+  ],
   "properties": {
     "candidate": {
       "type": "object",
@@ -34,8 +43,23 @@
             "required": ["label"],
             "properties": {
               "label": { "type": "string" },
-              "category": { "type": "string", "enum": ["design", "research", "delivery", "engineering", "ai", "tools", "domain", "other"] },
-              "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidenceRef" } }
+              "category": {
+                "type": "string",
+                "enum": [
+                  "design",
+                  "research",
+                  "delivery",
+                  "engineering",
+                  "ai",
+                  "tools",
+                  "domain",
+                  "other"
+                ]
+              },
+              "evidence": {
+                "type": "array",
+                "items": { "$ref": "#/$defs/evidenceRef" }
+              }
             },
             "additionalProperties": false
           }
@@ -51,8 +75,14 @@
         "properties": {
           "role": { "type": "string" },
           "organization": { "type": "string" },
-          "dates": { "type": "string", "description": "Keep as raw string if extraction is inconsistent" },
-          "context": { "type": "string", "description": "Optional short role context" },
+          "dates": {
+            "type": "string",
+            "description": "Keep as raw string if extraction is inconsistent"
+          },
+          "context": {
+            "type": "string",
+            "description": "Optional short role context"
+          },
           "highlights": {
             "type": "array",
             "items": { "$ref": "#/$defs/lineWithEvidence" }
@@ -69,7 +99,10 @@
         "properties": {
           "name": { "type": "string" },
           "domain": { "type": "string" },
-          "bullets": { "type": "array", "items": { "$ref": "#/$defs/lineWithEvidence" } }
+          "bullets": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/lineWithEvidence" }
+          }
         },
         "additionalProperties": false
       }
@@ -94,7 +127,10 @@
       "required": ["text", "evidence"],
       "properties": {
         "text": { "type": "string" },
-        "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidenceRef" } }
+        "evidence": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/evidenceRef" }
+        }
       },
       "additionalProperties": false
     },
@@ -105,7 +141,10 @@
         "label": { "type": "string" },
         "institution": { "type": "string" },
         "year": { "type": "string" },
-        "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidenceRef" } }
+        "evidence": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/evidenceRef" }
+        }
       },
       "additionalProperties": false
     },
@@ -114,9 +153,15 @@
       "required": ["slide_number"],
       "properties": {
         "slide_number": { "type": "integer", "minimum": 1 },
-        "block_id": { "type": "string", "description": "Matches block.id from the slide output" },
+        "block_id": {
+          "type": "string",
+          "description": "Matches block.id from the slide output"
+        },
         "bbox": { "$ref": "#/$defs/bbox" },
-        "quote": { "type": "string", "description": "Short excerpt, do not exceed 200 chars" },
+        "quote": {
+          "type": "string",
+          "description": "Short excerpt, do not exceed 200 chars"
+        },
         "confidence": { "type": "string", "enum": ["high", "med", "low"] }
       },
       "additionalProperties": false

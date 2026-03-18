@@ -33,7 +33,9 @@ class LandingDropZone extends HTMLElement {
 
     const ext = "." + file.name.split(".").pop().toLowerCase();
     if (!allowed.includes(ext)) {
-      const names = allowed.map((e) => e.replace(".", "").toUpperCase()).join(", ");
+      const names = allowed
+        .map((e) => e.replace(".", "").toUpperCase())
+        .join(", ");
       return `Invalid format. Please upload a ${names} file.`;
     }
     return null;
@@ -132,7 +134,10 @@ class LandingDropZone extends HTMLElement {
     zone.classList.add("drop-zone--shake");
     setTimeout(() => zone.classList.remove("drop-zone--shake"), 500);
     this.dispatchEvent(
-      new CustomEvent("file-rejected", { detail: { message: msg }, bubbles: true })
+      new CustomEvent("file-rejected", {
+        detail: { message: msg },
+        bubbles: true,
+      })
     );
   }
 

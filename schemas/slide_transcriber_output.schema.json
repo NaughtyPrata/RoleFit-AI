@@ -20,7 +20,10 @@
       "type": "object",
       "required": ["type", "text", "confidence"],
       "properties": {
-        "id": { "type": "string", "description": "Unique id within the slide, eg s3_b07" },
+        "id": {
+          "type": "string",
+          "description": "Unique id within the slide, eg s3_b07"
+        },
         "type": {
           "type": "string",
           "enum": [
@@ -63,7 +66,14 @@
       "properties": {
         "issue": {
           "type": "string",
-          "enum": ["unclear", "cutoff", "tiny_text", "table_layout", "overlap", "image_artifact"]
+          "enum": [
+            "unclear",
+            "cutoff",
+            "tiny_text",
+            "table_layout",
+            "overlap",
+            "image_artifact"
+          ]
         },
         "detail": { "type": "string" }
       },

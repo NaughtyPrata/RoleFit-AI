@@ -80,7 +80,8 @@ const dummyRewrite = {
 
 const dummyConfig = {
   logo_url: "/images/branding/temus_logo_reversed.png",
-  confidential_text: "Confidential \u2014 Temus Resource Management Office @ 2026",
+  confidential_text:
+    "Confidential \u2014 Temus Resource Management Office @ 2026",
 };
 
 async function loadRenderData(variantId) {
@@ -96,7 +97,9 @@ async function loadRenderData(variantId) {
 
 document.addEventListener("DOMContentLoaded", async () => {
   const canvas = document.getElementById("cv-canvas");
-  const variantId = new URLSearchParams(window.location.search).get("variant_id");
+  const variantId = new URLSearchParams(window.location.search).get(
+    "variant_id"
+  );
 
   if (variantId) {
     const renderData = await loadRenderData(variantId);

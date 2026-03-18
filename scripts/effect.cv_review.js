@@ -150,7 +150,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (res.status === 502 || res.status === 504 || text.startsWith("<")) {
           throw new Error(
             "Regeneration timed out. The AI may be slow—please try again. " +
-              "If this persists, ask your admin to increase the proxy timeout.",
+              "If this persists, ask your admin to increase the proxy timeout."
           );
         }
         throw parseErr;
@@ -170,7 +170,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       log("effect.cv_review", "Regenerate failed", err);
       showUserError(
         "Regeneration failed: " +
-          (err instanceof Error ? err.message : String(err)),
+          (err instanceof Error ? err.message : String(err))
       );
     } finally {
       if (btn) {

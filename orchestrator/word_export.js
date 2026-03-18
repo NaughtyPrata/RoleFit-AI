@@ -36,7 +36,12 @@ const SPACING_FOOTER_BEFORE = 400;
 const HEADER_SHADING = { fill: "D9D9D9" };
 
 /** Single black border for cells */
-const CELL_BORDER = { style: BorderStyle.SINGLE, color: "000000", size: 1, space: 0 };
+const CELL_BORDER = {
+  style: BorderStyle.SINGLE,
+  color: "000000",
+  size: 1,
+  space: 0,
+};
 
 /** Table borders */
 const TABLE_BORDERS = {
@@ -264,12 +269,30 @@ export async function build24014Docx({ data, slug, logoPngBuffer }) {
   const ref = data.reference || {};
 
   const outerRows = [
-    ...build24014SectionRow("I. PERSONAL PARTICULARS", build24014PersonalParticularsTable(pp)),
-    ...build24014SectionRow("II. PROFILE (Brief description of past and present work portfolio)", build24014ProfileContent(profile)),
-    ...build24014SectionRow("III. EDUCATION / PROFESSIONAL QUALIFICATIONS / CERTIFICATIONS", build24014EducationTable(education)),
-    ...build24014SectionRow("IV. EMPLOYMENT HISTORY", build24014EmploymentTable(employment)),
-    ...build24014SectionRow("V. PROFESSIONAL / TECHNICAL EXPERIENCE RELEVANT TO THIS TENDER (e.g. experience on pre-requisite skill sets, length and period of exposure etc.)", build24014TechnicalExperienceTable(tech)),
-    ...build24014SectionRow("VI. REFERENCE SITES", build24014ReferenceContent(ref)),
+    ...build24014SectionRow(
+      "I. PERSONAL PARTICULARS",
+      build24014PersonalParticularsTable(pp)
+    ),
+    ...build24014SectionRow(
+      "II. PROFILE (Brief description of past and present work portfolio)",
+      build24014ProfileContent(profile)
+    ),
+    ...build24014SectionRow(
+      "III. EDUCATION / PROFESSIONAL QUALIFICATIONS / CERTIFICATIONS",
+      build24014EducationTable(education)
+    ),
+    ...build24014SectionRow(
+      "IV. EMPLOYMENT HISTORY",
+      build24014EmploymentTable(employment)
+    ),
+    ...build24014SectionRow(
+      "V. PROFESSIONAL / TECHNICAL EXPERIENCE RELEVANT TO THIS TENDER (e.g. experience on pre-requisite skill sets, length and period of exposure etc.)",
+      build24014TechnicalExperienceTable(tech)
+    ),
+    ...build24014SectionRow(
+      "VI. REFERENCE SITES",
+      build24014ReferenceContent(ref)
+    ),
   ];
 
   const mainTable = new Table({
@@ -319,12 +342,19 @@ export async function build24014Docx({ data, slug, logoPngBuffer }) {
 }
 
 function cellBorders() {
-  return { top: CELL_BORDER, bottom: CELL_BORDER, left: CELL_BORDER, right: CELL_BORDER };
+  return {
+    top: CELL_BORDER,
+    bottom: CELL_BORDER,
+    left: CELL_BORDER,
+    right: CELL_BORDER,
+  };
 }
 
 function sectionHeaderCell(text) {
   return new TableCell({
-    children: [new Paragraph({ children: [new TextRun({ text, bold: true })] })],
+    children: [
+      new Paragraph({ children: [new TextRun({ text, bold: true })] }),
+    ],
     shading: HEADER_SHADING,
     borders: cellBorders(),
   });
@@ -338,11 +368,12 @@ function contentCell(children) {
 }
 
 function build24014SectionRow(headerText, content) {
-  const contentChildren = content instanceof Table
-    ? [content]
-    : Array.isArray(content)
-      ? content
-      : [new Paragraph({ text: "" })];
+  const contentChildren =
+    content instanceof Table
+      ? [content]
+      : Array.isArray(content)
+        ? content
+        : [new Paragraph({ text: "" })];
   return [
     new TableRow({
       children: [sectionHeaderCell(headerText)],
@@ -367,13 +398,18 @@ function build24014PersonalParticularsTable(pp) {
     ["Gender:", pp.gender || ""],
     ["Country of Residence:", pp.country_of_residence || ""],
   ];
-  const tableRows = rows.map(([label, value]) =>
-    new TableRow({
-      children: [
-        contentCell([new Paragraph(label)]),
-        contentCell([new Paragraph({ children: [new TextRun({ text: value, bold: true })] })]),
-      ],
-    })
+  const tableRows = rows.map(
+    ([label, value]) =>
+      new TableRow({
+        children: [
+          contentCell([new Paragraph(label)]),
+          contentCell([
+            new Paragraph({
+              children: [new TextRun({ text: value, bold: true })],
+            }),
+          ]),
+        ],
+      })
   );
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
@@ -386,32 +422,54 @@ function build24014PersonalParticularsTable(pp) {
 function build24014ProfileContent(profile) {
   const paras = [];
   if (profile.narrative) {
-    paras.push(new Paragraph({ children: [new TextRun({ text: profile.narrative })] }));
+    paras.push(
+      new Paragraph({ children: [new TextRun({ text: profile.narrative })] })
+    );
   }
   if (profile.key_achievements?.length) {
-    paras.push(new Paragraph({ children: [new TextRun({ text: "Key Achievements:", bold: true })] }));
+    paras.push(
+      new Paragraph({
+        children: [new TextRun({ text: "Key Achievements:", bold: true })],
+      })
+    );
     for (const a of profile.key_achievements) {
       paras.push(new Paragraph({ text: a, bullet: { level: 0 } }));
     }
   }
   if (profile.past_works?.length) {
     const pronoun = profile.past_works_intro || "Their";
-    paras.push(new Paragraph({ text: `${pronoun} past and present portfolio includes:` }));
+    paras.push(
+      new Paragraph({ text: `${pronoun} past and present portfolio includes:` })
+    );
     paras.push(new Paragraph({ text: "Past works:", bullet: { level: 0 } }));
     for (const w of profile.past_works) {
       paras.push(new Paragraph({ text: w, bullet: { level: 0 } }));
     }
   }
   if (profile.notable_projects?.length) {
-    paras.push(new Paragraph({ children: [new TextRun({ text: "Other Notable Projects:", bold: true })] }));
+    paras.push(
+      new Paragraph({
+        children: [
+          new TextRun({ text: "Other Notable Projects:", bold: true }),
+        ],
+      })
+    );
     let letter = 97;
     for (const p of profile.notable_projects) {
       const chr = String.fromCharCode(letter++);
-      paras.push(new Paragraph({ text: `${chr}. ${p.name || ""} – ${p.description || ""}` }));
+      paras.push(
+        new Paragraph({
+          text: `${chr}. ${p.name || ""} – ${p.description || ""}`,
+        })
+      );
     }
   }
   if (profile.present_work) {
-    paras.push(new Paragraph({ children: [new TextRun({ text: "Present Work:", bold: true })] }));
+    paras.push(
+      new Paragraph({
+        children: [new TextRun({ text: "Present Work:", bold: true })],
+      })
+    );
     paras.push(new Paragraph({ text: profile.present_work }));
   }
   return paras.length ? paras : [new Paragraph({ text: "" })];
@@ -420,17 +478,45 @@ function build24014ProfileContent(profile) {
 function build24014EducationTable(education) {
   const headerRow = new TableRow({
     children: [
-      new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "Period", bold: true })] })], shading: HEADER_SHADING, borders: cellBorders() }),
-      new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "Discipline / University (Name and Country) / Certifications", bold: true })] })], shading: HEADER_SHADING, borders: cellBorders() }),
+      new TableCell({
+        children: [
+          new Paragraph({
+            children: [new TextRun({ text: "Period", bold: true })],
+          }),
+        ],
+        shading: HEADER_SHADING,
+        borders: cellBorders(),
+      }),
+      new TableCell({
+        children: [
+          new Paragraph({
+            children: [
+              new TextRun({
+                text: "Discipline / University (Name and Country) / Certifications",
+                bold: true,
+              }),
+            ],
+          }),
+        ],
+        shading: HEADER_SHADING,
+        borders: cellBorders(),
+      }),
     ],
   });
-  const dataRows = education.map((e) =>
-    new TableRow({
-      children: [
-        contentCell([new Paragraph(e.period || "")]),
-        contentCell([new Paragraph(( [e.discipline || "", e.institution || ""].filter(Boolean).join(" / ") ))]),
-      ],
-    })
+  const dataRows = education.map(
+    (e) =>
+      new TableRow({
+        children: [
+          contentCell([new Paragraph(e.period || "")]),
+          contentCell([
+            new Paragraph(
+              [e.discipline || "", e.institution || ""]
+                .filter(Boolean)
+                .join(" / ")
+            ),
+          ]),
+        ],
+      })
   );
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
@@ -443,14 +529,42 @@ function build24014EducationTable(education) {
 function build24014EmploymentTable(employment) {
   const headerRow = new TableRow({
     children: [
-      new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "Period", bold: true })] })], shading: HEADER_SHADING, borders: cellBorders() }),
-      new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "Appointment / Organisations", bold: true })] })], shading: HEADER_SHADING, borders: cellBorders() }),
-      new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "Responsibilities", bold: true })] })], shading: HEADER_SHADING, borders: cellBorders() }),
+      new TableCell({
+        children: [
+          new Paragraph({
+            children: [new TextRun({ text: "Period", bold: true })],
+          }),
+        ],
+        shading: HEADER_SHADING,
+        borders: cellBorders(),
+      }),
+      new TableCell({
+        children: [
+          new Paragraph({
+            children: [
+              new TextRun({ text: "Appointment / Organisations", bold: true }),
+            ],
+          }),
+        ],
+        shading: HEADER_SHADING,
+        borders: cellBorders(),
+      }),
+      new TableCell({
+        children: [
+          new Paragraph({
+            children: [new TextRun({ text: "Responsibilities", bold: true })],
+          }),
+        ],
+        shading: HEADER_SHADING,
+        borders: cellBorders(),
+      }),
     ],
   });
   const dataRows = employment.map((emp) => {
     const respItems = normalizeResponsibilities(emp.responsibilities);
-    const respParas = respItems.map((r) => new Paragraph({ text: r, bullet: { level: 0 } }));
+    const respParas = respItems.map(
+      (r) => new Paragraph({ text: r, bullet: { level: 0 } })
+    );
     return new TableRow({
       children: [
         contentCell([new Paragraph(emp.period || "")]),
@@ -503,15 +617,20 @@ function normalizeAppointment(appointment) {
         .split(/\s-\s/g)
         .flatMap((part) => part.split(/\s*\/\s*/g))
         .map((part) => part.trim())
-        .filter(Boolean),
+        .filter(Boolean)
     )
     .join(", ");
 }
 
 function parseTechnicalBullet(bullet) {
-  const match = (bullet || "").match(/^(.+?)\s*[–-]\s*(\d+(?:\.\d+)?)\+?\s*years?/i);
+  const match = (bullet || "").match(
+    /^(.+?)\s*[–-]\s*(\d+(?:\.\d+)?)\+?\s*years?/i
+  );
   if (match) return { area: match[1].trim(), years: match[2] };
-  return { area: (bullet || "").replace(/\s*[–-]\s*\d+.*$/, "").trim() || bullet, years: "" };
+  return {
+    area: (bullet || "").replace(/\s*[–-]\s*\d+.*$/, "").trim() || bullet,
+    years: "",
+  };
 }
 
 function build24014TechnicalExperienceTable(tech) {
@@ -527,19 +646,46 @@ function build24014TechnicalExperienceTable(tech) {
   }
   const headerRow = new TableRow({
     children: [
-      new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "S/N", bold: true })] })], shading: HEADER_SHADING, borders: cellBorders() }),
-      new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "Areas of experience", bold: true })] })], shading: HEADER_SHADING, borders: cellBorders() }),
-      new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "Number of year(s)", bold: true })] })], shading: HEADER_SHADING, borders: cellBorders() }),
+      new TableCell({
+        children: [
+          new Paragraph({
+            children: [new TextRun({ text: "S/N", bold: true })],
+          }),
+        ],
+        shading: HEADER_SHADING,
+        borders: cellBorders(),
+      }),
+      new TableCell({
+        children: [
+          new Paragraph({
+            children: [
+              new TextRun({ text: "Areas of experience", bold: true }),
+            ],
+          }),
+        ],
+        shading: HEADER_SHADING,
+        borders: cellBorders(),
+      }),
+      new TableCell({
+        children: [
+          new Paragraph({
+            children: [new TextRun({ text: "Number of year(s)", bold: true })],
+          }),
+        ],
+        shading: HEADER_SHADING,
+        borders: cellBorders(),
+      }),
     ],
   });
-  const dataRows = flatRows.map((r) =>
-    new TableRow({
-      children: [
-        contentCell([new Paragraph(String(r.sn))]),
-        contentCell([new Paragraph(r.area)]),
-        contentCell([new Paragraph(r.years)]),
-      ],
-    })
+  const dataRows = flatRows.map(
+    (r) =>
+      new TableRow({
+        children: [
+          contentCell([new Paragraph(String(r.sn))]),
+          contentCell([new Paragraph(r.area)]),
+          contentCell([new Paragraph(r.years)]),
+        ],
+      })
   );
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
@@ -553,26 +699,94 @@ function build24014ReferenceContent(ref) {
   if (Array.isArray(ref.sites) && ref.sites.length) {
     const headerRow = new TableRow({
       children: [
-        new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "S/N", bold: true })] })], shading: HEADER_SHADING, borders: cellBorders() }),
-        new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "Name of Company (i.e. Customer)", bold: true })] })], shading: HEADER_SHADING, borders: cellBorders() }),
-        new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "Details of Past / Current Contracts executed by the Supplier", bold: true })] })], shading: HEADER_SHADING, borders: cellBorders() }),
-        new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "Total Value of Contract", bold: true })] })], shading: HEADER_SHADING, borders: cellBorders() }),
-        new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "Percentage of Work Completed", bold: true })] })], shading: HEADER_SHADING, borders: cellBorders() }),
-        new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "Date of Completion", bold: true })] })], shading: HEADER_SHADING, borders: cellBorders() }),
+        new TableCell({
+          children: [
+            new Paragraph({
+              children: [new TextRun({ text: "S/N", bold: true })],
+            }),
+          ],
+          shading: HEADER_SHADING,
+          borders: cellBorders(),
+        }),
+        new TableCell({
+          children: [
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: "Name of Company (i.e. Customer)",
+                  bold: true,
+                }),
+              ],
+            }),
+          ],
+          shading: HEADER_SHADING,
+          borders: cellBorders(),
+        }),
+        new TableCell({
+          children: [
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: "Details of Past / Current Contracts executed by the Supplier",
+                  bold: true,
+                }),
+              ],
+            }),
+          ],
+          shading: HEADER_SHADING,
+          borders: cellBorders(),
+        }),
+        new TableCell({
+          children: [
+            new Paragraph({
+              children: [
+                new TextRun({ text: "Total Value of Contract", bold: true }),
+              ],
+            }),
+          ],
+          shading: HEADER_SHADING,
+          borders: cellBorders(),
+        }),
+        new TableCell({
+          children: [
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: "Percentage of Work Completed",
+                  bold: true,
+                }),
+              ],
+            }),
+          ],
+          shading: HEADER_SHADING,
+          borders: cellBorders(),
+        }),
+        new TableCell({
+          children: [
+            new Paragraph({
+              children: [
+                new TextRun({ text: "Date of Completion", bold: true }),
+              ],
+            }),
+          ],
+          shading: HEADER_SHADING,
+          borders: cellBorders(),
+        }),
       ],
     });
 
-    const dataRows = ref.sites.map((s) =>
-      new TableRow({
-        children: [
-          contentCell([new Paragraph(s.sn || "")]),
-          contentCell([new Paragraph(s.name_of_company || "")]),
-          contentCell([new Paragraph(s.contract_details || "")]),
-          contentCell([new Paragraph(s.total_value_of_contract || "")]),
-          contentCell([new Paragraph(s.percentage_of_work_completed || "")]),
-          contentCell([new Paragraph(s.date_of_completion || "")]),
-        ],
-      })
+    const dataRows = ref.sites.map(
+      (s) =>
+        new TableRow({
+          children: [
+            contentCell([new Paragraph(s.sn || "")]),
+            contentCell([new Paragraph(s.name_of_company || "")]),
+            contentCell([new Paragraph(s.contract_details || "")]),
+            contentCell([new Paragraph(s.total_value_of_contract || "")]),
+            contentCell([new Paragraph(s.percentage_of_work_completed || "")]),
+            contentCell([new Paragraph(s.date_of_completion || "")]),
+          ],
+        })
     );
 
     return new Table({

@@ -72,7 +72,11 @@ async function initAudio() {
 async function loadMidi(filename) {
   if (player) {
     player.stop();
-    activeNotes.forEach((n) => { try { n.stop(); } catch {} });
+    activeNotes.forEach((n) => {
+      try {
+        n.stop();
+      } catch {}
+    });
     activeNotes.clear();
   }
 
@@ -89,7 +93,10 @@ async function loadMidi(filename) {
         duration: 4,
       });
       activeNotes.set(event.noteNumber, note);
-    } else if (event.name === "Note off" || (event.name === "Note on" && event.velocity === 0)) {
+    } else if (
+      event.name === "Note off" ||
+      (event.name === "Note on" && event.velocity === 0)
+    ) {
       const note = activeNotes.get(event.noteNumber);
       if (note) {
         note.stop();
@@ -124,7 +131,9 @@ function stop() {
   if (!player) return;
   player.stop();
   activeNotes.forEach((note) => {
-    try { note.stop(); } catch {}
+    try {
+      note.stop();
+    } catch {}
   });
   activeNotes.clear();
 }

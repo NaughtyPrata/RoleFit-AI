@@ -30,7 +30,9 @@
   border: 1px solid var(--app-border);
   background: var(--app-bg);
   color: var(--app-text-muted);
-  transition: background 0.15s, color 0.15s;
+  transition:
+    background 0.15s,
+    color 0.15s;
 }
 
 .f24014-toolbar-btn:hover {
@@ -263,7 +265,8 @@ body.cv-output-24014-page {
     background: #fff;
   }
 
-  html, body {
+  html,
+  body {
     margin: 0;
     padding: 0;
     -webkit-print-color-adjust: exact;

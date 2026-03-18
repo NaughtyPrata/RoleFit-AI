@@ -112,7 +112,11 @@ export function assemble24014({ profile, fitPlan, jdParse, manualInput = {} }) {
       jdParse,
       manualInput,
     });
-    return assembleFromDocx24014(profile.source_24014, fallbackFromPptx, manualInput);
+    return assembleFromDocx24014(
+      profile.source_24014,
+      fallbackFromPptx,
+      manualInput
+    );
   }
 
   const candidate = profile.candidate || {};
@@ -190,7 +194,7 @@ export function assemble24014({ profile, fitPlan, jdParse, manualInput = {} }) {
     jdParse,
     fitPlan,
     profile,
-    yearsNum,
+    yearsNum
   );
 
   const reference = {
@@ -279,7 +283,7 @@ function mergeEmploymentHistory(sourceEmployment, pptxEmployment) {
 
   // If DOCX latest role is not Temus, prepend one latest role from PPTX.
   const pptxCurrent = pptx.find((item) =>
-    isCurrentEmployment(item?.period, item?.appointment),
+    isCurrentEmployment(item?.period, item?.appointment)
   );
   const latestFromPptx = pptxCurrent || pptx[0];
   if (!latestFromPptx) return source;
@@ -332,28 +336,32 @@ function assembleFromDocx24014(source, fallbackFromPptx, manualInput = {}) {
   const personal_particulars = {
     name_of_staff: firstNonEmpty(
       sourcePersonal.name_of_staff,
-      fallbackPP.name_of_staff,
+      fallbackPP.name_of_staff
     ),
     // Latest role should come from PPTX-derived profile when available.
     designation: firstNonEmpty(
       fallbackPP.designation,
-      sourcePersonal.designation,
+      sourcePersonal.designation
     ),
     years_of_experience: firstNonEmpty(
       manualInput.years_of_experience,
       sourcePersonal.years_of_experience,
-      fallbackPP.years_of_experience,
+      fallbackPP.years_of_experience
     ),
-    gender: firstNonEmpty(manualInput.gender, sourcePersonal.gender, fallbackPP.gender),
+    gender: firstNonEmpty(
+      manualInput.gender,
+      sourcePersonal.gender,
+      fallbackPP.gender
+    ),
     citizenship: firstNonEmpty(
       manualInput.citizenship,
       sourcePersonal.citizenship,
-      fallbackPP.citizenship,
+      fallbackPP.citizenship
     ),
     country_of_residence: firstNonEmpty(
       manualInput.country_of_residence,
       sourcePersonal.country_of_residence,
-      fallbackPP.country_of_residence,
+      fallbackPP.country_of_residence
     ),
   };
 
@@ -363,20 +371,26 @@ function assembleFromDocx24014(source, fallbackFromPptx, manualInput = {}) {
     profile: {
       ...fallbackProfile,
       ...sourceProfile,
-      narrative: firstNonEmpty(sourceProfile.narrative, fallbackProfile.narrative),
+      narrative: firstNonEmpty(
+        sourceProfile.narrative,
+        fallbackProfile.narrative
+      ),
       key_achievements: preferArray(
         sourceProfile.key_achievements,
-        fallbackProfile.key_achievements || [],
+        fallbackProfile.key_achievements || []
       ),
-      past_works: preferArray(sourceProfile.past_works, fallbackProfile.past_works || []),
+      past_works: preferArray(
+        sourceProfile.past_works,
+        fallbackProfile.past_works || []
+      ),
       notable_projects: preferArray(
         sourceProfile.notable_projects,
-        fallbackProfile.notable_projects || [],
+        fallbackProfile.notable_projects || []
       ),
       // Latest Temus role from PPTX should override DOCX present work if available.
       present_work: firstNonEmpty(
         fallbackProfile.present_work,
-        sourceProfile.present_work,
+        sourceProfile.present_work
       ),
     },
     education: preferArray(source.education, fallbackFromPptx.education || []),
@@ -385,24 +399,24 @@ function assembleFromDocx24014(source, fallbackFromPptx, manualInput = {}) {
     // - If DOCX latest role is not Temus, prepend one latest PPTX employment row.
     employment: mergeEmploymentHistory(
       source.employment,
-      fallbackFromPptx.employment || [],
+      fallbackFromPptx.employment || []
     ),
     technical_experience: dedupeTechnicalExperience(
       preferArray(
         source.technical_experience,
-        fallbackFromPptx.technical_experience || [],
-      ),
+        fallbackFromPptx.technical_experience || []
+      )
     ),
     reference: {
       email: firstNonEmpty(
         manualInput.email,
         sourceReference.email,
-        fallbackFromPptx.reference?.email,
+        fallbackFromPptx.reference?.email
       ),
       phone: firstNonEmpty(
         manualInput.phone,
         sourceReference.phone,
-        fallbackFromPptx.reference?.phone,
+        fallbackFromPptx.reference?.phone
       ),
       sites: Array.isArray(sourceReference.sites) ? sourceReference.sites : [],
     },

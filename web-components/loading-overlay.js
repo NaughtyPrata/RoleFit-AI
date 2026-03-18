@@ -1,6 +1,9 @@
 "use strict";
 
-import { play as playMusic, stop as stopMusic } from "../scripts/effect.midi_player.js";
+import {
+  play as playMusic,
+  stop as stopMusic,
+} from "../scripts/effect.midi_player.js";
 
 const PIPELINE_STEPS = [
   { key: "extraction", label: "Extracting CV data" },
@@ -66,11 +69,12 @@ class LoadingOverlay extends HTMLElement {
     if (!list) return;
     list.innerHTML = this._steps
       .map((s) => {
-        const icon = s.status === "done"
-          ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`
-          : s.status === "active"
-            ? `<span class="step-dot step-dot--active"></span>`
-            : `<span class="step-dot"></span>`;
+        const icon =
+          s.status === "done"
+            ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`
+            : s.status === "active"
+              ? `<span class="step-dot step-dot--active"></span>`
+              : `<span class="step-dot"></span>`;
         return `<li class="loading-step loading-step--${s.status}">${icon}<span>${s.label}</span></li>`;
       })
       .join("");

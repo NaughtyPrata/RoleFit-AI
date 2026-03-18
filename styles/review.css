@@ -39,10 +39,18 @@ app-review-score-card {
   line-height: 1;
 }
 
-.score-value[data-level="excellent"] { color: var(--score-excellent); }
-.score-value[data-level="good"] { color: var(--score-good); }
-.score-value[data-level="fair"] { color: var(--score-fair); }
-.score-value[data-level="low"] { color: var(--score-low); }
+.score-value[data-level="excellent"] {
+  color: var(--score-excellent);
+}
+.score-value[data-level="good"] {
+  color: var(--score-good);
+}
+.score-value[data-level="fair"] {
+  color: var(--score-fair);
+}
+.score-value[data-level="low"] {
+  color: var(--score-low);
+}
 
 .score-label {
   font-size: 14px;
@@ -221,7 +229,9 @@ app-review-score-card {
   border-radius: 8px;
   padding: 12px 24px;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition:
+    background 0.15s,
+    color 0.15s;
 }
 
 .btn-regenerate:hover:not(:disabled) {

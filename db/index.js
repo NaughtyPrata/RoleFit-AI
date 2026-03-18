@@ -20,7 +20,11 @@ function getDb() {
     db.pragma("journal_mode = WAL");
     db.pragma("foreign_keys = ON");
 
-    const tableExists = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='variants'").get();
+    const tableExists = db
+      .prepare(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='variants'"
+      )
+      .get();
     if (tableExists) {
       const cols = db.prepare("PRAGMA table_info(variants)").all();
       if (!cols.some((c) => c.name === "tracker_code")) {
@@ -34,13 +38,26 @@ function getDb() {
   return db;
 }
 
-function insertMasterProfile(candidateName, slug, pptxFilePath, profileJson, evidenceIndexJson) {
+function insertMasterProfile(
+  candidateName,
+  slug,
+  pptxFilePath,
+  profileJson,
+  evidenceIndexJson
+) {
   const id = randomUUID();
   const stmt = getDb().prepare(`
     INSERT INTO master_profiles (id, candidate_name, slug, pptx_file_path, profile_json, evidence_index_json)
     VALUES (?, ?, ?, ?, ?, ?)
   `);
-  stmt.run(id, candidateName, slug, pptxFilePath, JSON.stringify(profileJson), JSON.stringify(evidenceIndexJson));
+  stmt.run(
+    id,
+    candidateName,
+    slug,
+    pptxFilePath,
+    JSON.stringify(profileJson),
+    JSON.stringify(evidenceIndexJson)
+  );
   return id;
 }
 
@@ -57,18 +74,31 @@ function updateMasterProfilePaths(id, slug, portraitPath, slideImageDir) {
   }
 }
 
-function insertSlideExtraction(masterProfileId, slideNumber, slideImagePath, transcriptionJson) {
+function insertSlideExtraction(
+  masterProfileId,
+  slideNumber,
+  slideImagePath,
+  transcriptionJson
+) {
   const id = randomUUID();
   const stmt = getDb().prepare(`
     INSERT INTO slide_extractions (id, master_profile_id, slide_number, slide_image_path, transcription_json)
     VALUES (?, ?, ?, ?, ?)
   `);
-  stmt.run(id, masterProfileId, slideNumber, slideImagePath, JSON.stringify(transcriptionJson));
+  stmt.run(
+    id,
+    masterProfileId,
+    slideNumber,
+    slideImagePath,
+    JSON.stringify(transcriptionJson)
+  );
   return id;
 }
 
 function getMasterProfile(id) {
-  const row = getDb().prepare("SELECT * FROM master_profiles WHERE id = ?").get(id);
+  const row = getDb()
+    .prepare("SELECT * FROM master_profiles WHERE id = ?")
+    .get(id);
   if (!row) return null;
   return {
     ...row,
@@ -79,7 +109,9 @@ function getMasterProfile(id) {
 
 function getSlideExtractions(masterProfileId) {
   const rows = getDb()
-    .prepare("SELECT * FROM slide_extractions WHERE master_profile_id = ? ORDER BY slide_number")
+    .prepare(
+      "SELECT * FROM slide_extractions WHERE master_profile_id = ? ORDER BY slide_number"
+    )
     .all(masterProfileId);
   return rows.map((row) => ({
     ...row,
@@ -93,7 +125,13 @@ function insertVariant(masterProfileId, jdText, jdParseJson, fitPlanJson) {
     INSERT INTO variants (id, master_profile_id, jd_text, jd_parse_json, fit_plan_json, variant_json)
     VALUES (?, ?, ?, ?, ?, '{}')
   `);
-  stmt.run(id, masterProfileId, jdText, JSON.stringify(jdParseJson), JSON.stringify(fitPlanJson));
+  stmt.run(
+    id,
+    masterProfileId,
+    jdText,
+    JSON.stringify(jdParseJson),
+    JSON.stringify(fitPlanJson)
+  );
   return id;
 }
 
@@ -109,15 +147,19 @@ function getVariant(id) {
 }
 
 function updateVariantJson(variantId, variantJson) {
-  getDb().prepare(
-    "UPDATE variants SET variant_json = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?"
-  ).run(JSON.stringify(variantJson), variantId);
+  getDb()
+    .prepare(
+      "UPDATE variants SET variant_json = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?"
+    )
+    .run(JSON.stringify(variantJson), variantId);
 }
 
 function getLatestVariant(masterProfileId) {
-  const row = getDb().prepare(
-    "SELECT * FROM variants WHERE master_profile_id = ? ORDER BY created_at DESC LIMIT 1"
-  ).get(masterProfileId);
+  const row = getDb()
+    .prepare(
+      "SELECT * FROM variants WHERE master_profile_id = ? ORDER BY created_at DESC LIMIT 1"
+    )
+    .get(masterProfileId);
   if (!row) return null;
   return {
     ...row,
@@ -136,10 +178,14 @@ function closeDb() {
 
 function updateSlideImagePaths(masterProfileId, oldDir, newDir) {
   const rows = getDb()
-    .prepare("SELECT id, slide_image_path FROM slide_extractions WHERE master_profile_id = ?")
+    .prepare(
+      "SELECT id, slide_image_path FROM slide_extractions WHERE master_profile_id = ?"
+    )
     .all(masterProfileId);
 
-  const stmt = getDb().prepare("UPDATE slide_extractions SET slide_image_path = ? WHERE id = ?");
+  const stmt = getDb().prepare(
+    "UPDATE slide_extractions SET slide_image_path = ? WHERE id = ?"
+  );
   for (const row of rows) {
     const updated = row.slide_image_path.replace(oldDir, newDir);
     stmt.run(updated, row.id);
@@ -151,21 +197,29 @@ function generateTracker(variantId, candidateName) {
   if (!secret) return null;
   const timestamp = new Date().toISOString();
   const payload = `${timestamp}|${candidateName}|${variantId}`;
-  const hash = createHmac("sha256", secret).update(payload).digest("hex").slice(0, 12);
-  const code = `${hash.slice(0, 4)}-${hash.slice(4, 8)}-${hash.slice(8, 12)}`.toUpperCase();
-  getDb().prepare(
-    "UPDATE variants SET tracker_code = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?"
-  ).run(code, variantId);
+  const hash = createHmac("sha256", secret)
+    .update(payload)
+    .digest("hex")
+    .slice(0, 12);
+  const code =
+    `${hash.slice(0, 4)}-${hash.slice(4, 8)}-${hash.slice(8, 12)}`.toUpperCase();
+  getDb()
+    .prepare(
+      "UPDATE variants SET tracker_code = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?"
+    )
+    .run(code, variantId);
   return code;
 }
 
 function lookupTracker(trackerCode) {
-  const row = getDb().prepare(
-    `SELECT v.id, v.tracker_code, v.created_at, mp.candidate_name
+  const row = getDb()
+    .prepare(
+      `SELECT v.id, v.tracker_code, v.created_at, mp.candidate_name
      FROM variants v
      JOIN master_profiles mp ON mp.id = v.master_profile_id
      WHERE v.tracker_code = ?`
-  ).get(trackerCode);
+    )
+    .get(trackerCode);
   return row || null;
 }
 

@@ -4,7 +4,14 @@
   "title": "Format24014",
   "description": "GovTech 24014 submission format — free-flowing, print-only export",
   "type": "object",
-  "required": ["personal_particulars", "profile", "education", "employment", "technical_experience", "reference"],
+  "required": [
+    "personal_particulars",
+    "profile",
+    "education",
+    "employment",
+    "technical_experience",
+    "reference"
+  ],
   "properties": {
     "personal_particulars": {
       "type": "object",
@@ -20,10 +27,22 @@
     "profile": {
       "type": "object",
       "properties": {
-        "narrative": { "type": "string", "description": "Opening paragraph(s) about the candidate" },
+        "narrative": {
+          "type": "string",
+          "description": "Opening paragraph(s) about the candidate"
+        },
         "key_achievements": { "type": "array", "items": { "type": "string" } },
         "past_works": { "type": "array", "items": { "type": "string" } },
-        "notable_projects": { "type": "array", "items": { "type": "object", "properties": { "name": { "type": "string" }, "description": { "type": "string" } } } },
+        "notable_projects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "description": { "type": "string" }
+            }
+          }
+        },
         "present_work": { "type": "string" }
       }
     },
@@ -45,7 +64,12 @@
         "properties": {
           "period": { "type": "string" },
           "appointment": { "type": "string" },
-          "responsibilities": { "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }] }
+          "responsibilities": {
+            "oneOf": [
+              { "type": "string" },
+              { "type": "array", "items": { "type": "string" } }
+            ]
+          }
         }
       }
     },

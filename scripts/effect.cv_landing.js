@@ -63,7 +63,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function is24014FieldsValid() {
     if (selectedFormat !== "24014") return true;
     return input24014Ids.every(
-      (id) => (document.getElementById(id)?.value || "").trim() !== "",
+      (id) => (document.getElementById(id)?.value || "").trim() !== ""
     );
   }
 
@@ -71,7 +71,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const hasBaseFiles = cvDrop?.file && jdDrop?.file;
     const has24014Docx = selectedFormat !== "24014" || cvDocxDrop?.file;
     const canProceed =
-      hasBaseFiles && has24014Docx && (selectedFormat !== "24014" || is24014FieldsValid());
+      hasBaseFiles &&
+      has24014Docx &&
+      (selectedFormat !== "24014" || is24014FieldsValid());
     btn.disabled = !canProceed;
   }
 
@@ -96,7 +98,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (selectedFormat === "24014" && !is24014FieldsValid()) {
       showUserError(
-        "Please fill in all additional details (required for 24014)",
+        "Please fill in all additional details (required for 24014)"
       );
       return;
     }
@@ -113,15 +115,15 @@ document.addEventListener("DOMContentLoaded", () => {
       form.append("cv_docx", cvDocxDrop.file);
       form.append(
         "years_of_experience",
-        document.getElementById("input-years-experience")?.value || "",
+        document.getElementById("input-years-experience")?.value || ""
       );
       form.append(
         "citizenship",
-        document.getElementById("input-citizenship")?.value || "",
+        document.getElementById("input-citizenship")?.value || ""
       );
       form.append(
         "country_of_residence",
-        document.getElementById("input-country")?.value || "",
+        document.getElementById("input-country")?.value || ""
       );
       form.append("email", document.getElementById("input-email")?.value || "");
       form.append("phone", document.getElementById("input-phone")?.value || "");
@@ -150,7 +152,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch (err) {
       log("effect.cv_landing", "Upload failed", err);
       showUserError(
-        "Upload failed: " + (err instanceof Error ? err.message : String(err)),
+        "Upload failed: " + (err instanceof Error ? err.message : String(err))
       );
       btn.disabled = false;
       btn.textContent = "Generate CV";
@@ -169,7 +171,7 @@ document.getElementById("tracker-btn")?.addEventListener("click", async () => {
 
   try {
     const res = await fetch(
-      `${API_BASE}/tracker?code=${encodeURIComponent(code)}`,
+      `${API_BASE}/tracker?code=${encodeURIComponent(code)}`
     );
     const data = await res.json();
     if (data.ok) {
@@ -182,7 +184,7 @@ document.getElementById("tracker-btn")?.addEventListener("click", async () => {
           day: "numeric",
           hour: "2-digit",
           minute: "2-digit",
-        },
+        }
       );
       result.className = "tracker-result tracker-result--found";
       result.textContent = `${data.candidate_name} — generated ${date}`;

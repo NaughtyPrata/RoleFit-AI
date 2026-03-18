@@ -3,7 +3,14 @@
   "$id": "cv_rewriter_output.schema.json",
   "title": "CVRewriterOutput",
   "type": "object",
-  "required": ["header_title", "department", "description", "competencies", "projects", "experience_stats"],
+  "required": [
+    "header_title",
+    "department",
+    "description",
+    "competencies",
+    "projects",
+    "experience_stats"
+  ],
   "properties": {
     "header_title": {
       "type": "string",
@@ -74,8 +81,15 @@
         "required": ["value", "unit", "label"],
         "properties": {
           "value": { "type": "integer", "minimum": 1 },
-          "unit": { "type": "string", "enum": ["Years", "Months"], "description": "Must be 'Years' or 'Months'" },
-          "label": { "type": "string", "description": "e.g. Service Design, UX Design" }
+          "unit": {
+            "type": "string",
+            "enum": ["Years", "Months"],
+            "description": "Must be 'Years' or 'Months'"
+          },
+          "label": {
+            "type": "string",
+            "description": "e.g. Service Design, UX Design"
+          }
         },
         "additionalProperties": false
       }

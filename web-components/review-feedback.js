@@ -6,7 +6,9 @@ class ReviewFeedback extends HTMLElement {
     this.querySelector(".btn-regenerate")?.addEventListener("click", () => {
       this.dispatchEvent(
         new CustomEvent("regenerate", {
-          detail: { feedback: this.querySelector(".feedback-input")?.value || "" },
+          detail: {
+            feedback: this.querySelector(".feedback-input")?.value || "",
+          },
           bubbles: true,
         })
       );

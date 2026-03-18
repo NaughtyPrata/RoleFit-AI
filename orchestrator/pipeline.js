@@ -132,7 +132,9 @@ async function runExtractionPipeline(pptxPath) {
 
   const registry = loadRegistry();
 
-  console.log("Step 1: Extracting text + portrait from PPTX (single request)...");
+  console.log(
+    "Step 1: Extracting text + portrait from PPTX (single request)..."
+  );
   const { transcriptions, portraitBase64 } = await extractPptxFull(pptxPath);
   console.log(`Step 1 complete: ${transcriptions.length} slides extracted`);
 
@@ -153,7 +155,7 @@ async function runExtractionPipeline(pptxPath) {
     slug,
     pptxPath,
     masterProfile,
-    masterProfile.evidence_index || [],
+    masterProfile.evidence_index || []
   );
 
   for (const trans of transcriptions) {
@@ -161,7 +163,7 @@ async function runExtractionPipeline(pptxPath) {
       masterProfileId,
       trans.slide_number,
       "", // No slide image path for text extraction
-      trans,
+      trans
     );
   }
   console.log(`Step 3 complete: Saved as profile ${masterProfileId} (${slug})`);
@@ -200,8 +202,12 @@ function toLineWithEvidence(text) {
 function mapDocx24014ToMasterProfile(docx24014) {
   const pp = docx24014.personal_particulars || {};
   const profileSection = docx24014.profile || {};
-  const education = Array.isArray(docx24014.education) ? docx24014.education : [];
-  const employment = Array.isArray(docx24014.employment) ? docx24014.employment : [];
+  const education = Array.isArray(docx24014.education)
+    ? docx24014.education
+    : [];
+  const employment = Array.isArray(docx24014.employment)
+    ? docx24014.employment
+    : [];
   const technical = Array.isArray(docx24014.technical_experience)
     ? docx24014.technical_experience
     : [];
@@ -233,12 +239,17 @@ function mapDocx24014ToMasterProfile(docx24014) {
       location: pp.country_of_residence || "",
       links: [],
     },
-    summary: profileSection.narrative ? [toLineWithEvidence(profileSection.narrative)] : [],
+    summary: profileSection.narrative
+      ? [toLineWithEvidence(profileSection.narrative)]
+      : [],
     skills: {
       skill_items: skillItems,
     },
     experience: employment.map((e) => ({
-      role: String(e.appointment || "").split(/[–-]|\/|,/)[0]?.trim() || "",
+      role:
+        String(e.appointment || "")
+          .split(/[–-]|\/|,/)[0]
+          ?.trim() || "",
       organization: String(e.appointment || "")
         .split(/[–-]|\/|,/)
         .slice(1)
@@ -280,7 +291,7 @@ async function runDocxExtractionPipeline(docxPath) {
     slug,
     docxPath,
     masterProfile,
-    [],
+    []
   );
 
   console.log("=== DOCX Extraction Complete ===");
@@ -327,7 +338,7 @@ async function runTailoringPipeline(masterProfileId, jdText) {
     masterProfileId,
     jdText,
     jdParseResult.data,
-    fitPlanResult.data,
+    fitPlanResult.data
   );
   console.log(`Step 3 complete: Saved as variant ${variantId}`);
 
@@ -348,7 +359,7 @@ async function runRewritePipeline(
   variantId,
   instructions = "",
   feedback = "",
-  previousCv = null,
+  previousCv = null
 ) {
   console.log("=== Rewrite Pipeline Started ===");
 
@@ -427,7 +438,7 @@ async function runReviewPipeline(variantId) {
       try {
         const result = await executeAgent(agent, inputData);
         console.log(
-          `[review] ${r.label} (${r.model_label}): ${result.data.score}/100`,
+          `[review] ${r.label} (${r.model_label}): ${result.data.score}/100`
         );
         return {
           score: result.data.score,
@@ -448,7 +459,7 @@ async function runReviewPipeline(variantId) {
           weaknesses: [],
         };
       }
-    }),
+    })
   );
 
   console.log("=== Review Pipeline Complete ===");

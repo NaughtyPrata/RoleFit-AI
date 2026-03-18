@@ -13,7 +13,7 @@
         "required": ["jd_item", "evidence"],
         "properties": {
           "jd_item": { "type": "string" },
-          "evidence": { 
+          "evidence": {
             "type": "array",
             "items": {
               "type": "object",
@@ -22,7 +22,10 @@
                 "slide_number": { "type": "integer", "minimum": 1 },
                 "block_id": { "type": "string" },
                 "quote": { "type": "string" },
-                "confidence": { "type": "string", "enum": ["high", "med", "low"] }
+                "confidence": {
+                  "type": "string",
+                  "enum": ["high", "med", "low"]
+                }
               }
             }
           }

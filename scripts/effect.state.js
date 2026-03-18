@@ -50,7 +50,10 @@ function setCvReviewScores(scores) {
  */
 function setCvReviewScoresForVariant(variantId, scores) {
   if (!variantId) return;
-  sessionStorage.setItem(getVariantScoresKey(variantId), JSON.stringify(scores));
+  sessionStorage.setItem(
+    getVariantScoresKey(variantId),
+    JSON.stringify(scores)
+  );
 }
 
 function clearCvReviewScores() {
