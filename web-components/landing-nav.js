@@ -26,11 +26,12 @@ class LandingNav extends HTMLElement {
       : `<div class="nav-back-placeholder"></div>`;
 
     const stepEl = step ? `<span class="nav-step">${step}</span>` : "";
+    const logoEl = logo ? `<img src="${logo}" alt="Logo" class="nav-logo" />` : "";
 
     this.innerHTML = `
       <nav class="nav">
         ${backEl}
-        <img src="${logo}" alt="Logo" class="nav-logo" />
+        ${logoEl}
         <span class="nav-title">${title}</span>
         ${stepEl}
       </nav>

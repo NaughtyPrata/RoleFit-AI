@@ -79,9 +79,10 @@ const dummyRewrite = {
 };
 
 const dummyConfig = {
-  logo_url: "/images/branding/temus_logo_reversed.png",
-  confidential_text:
-    "Confidential \u2014 Temus Resource Management Office @ 2026",
+  // logo_url: "/images/branding/temus_logo_reversed.png",
+  // confidential_text: "Confidential — Temus Resource Management Office @ 2026",
+  logo_url: "",
+  confidential_text: "",
 };
 
 async function loadRenderData(variantId) {

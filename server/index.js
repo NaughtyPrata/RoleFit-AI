@@ -439,9 +439,10 @@ app.get("/api/render", (req, res) => {
   const trackerCode = generateTracker(variant_id, candidateName);
 
   const config = {
-    logo_url: "/images/branding/temus_logo_reversed.png",
-    confidential_text:
-      "Confidential \u2014 Temus Resource Management Office @ 2026",
+    // logo_url: "/images/branding/temus_logo_reversed.png",
+    // confidential_text: "Confidential — Temus Resource Management Office @ 2026",
+    logo_url: "",
+    confidential_text: "",
     tracker_code: trackerCode,
   };
 
@@ -516,7 +517,8 @@ app.get("/api/export/word", async (req, res) => {
   }
 
   const config = {
-    confidential_text: "Confidential — Temus Resource Management Office @ 2026",
+    // confidential_text: "Confidential — Temus Resource Management Office @ 2026",
+    confidential_text: "",
   };
 
   try {
@@ -553,15 +555,9 @@ app.get("/api/export/word/24014", async (req, res) => {
   const slug = mp?.slug || "cv";
 
   try {
-    const logoPath = path.join(
-      ROOT,
-      "images",
-      "branding",
-      "temus_logo_normal.png"
-    );
-    const logoPngBuffer = fs.existsSync(logoPath)
-      ? fs.readFileSync(logoPath)
-      : null;
+    // Temus branding: const logoPath = path.join(ROOT, "images", "branding", "temus_logo_normal.png");
+    // const logoPngBuffer = fs.existsSync(logoPath) ? fs.readFileSync(logoPath) : null;
+    const logoPngBuffer = null;
     const buffer = await build24014Docx({
       data: vj,
       slug,

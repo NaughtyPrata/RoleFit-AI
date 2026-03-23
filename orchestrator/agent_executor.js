@@ -119,7 +119,7 @@ async function callOpenRouter(agent, prompt, inputData) {
           Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
           "Content-Type": "application/json",
           "HTTP-Referer": "http://localhost:5678",
-          "X-Title": "CV Generator",
+          "X-Title": "RoleFit AI",
         },
       }
     );
@@ -356,7 +356,7 @@ async function fixTextField(tag, text, minLength, maxLength) {
             Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
             "Content-Type": "application/json",
             "HTTP-Referer": "http://localhost:5678",
-            "X-Title": "CV Generator",
+            "X-Title": "RoleFit AI",
           },
         }
       );

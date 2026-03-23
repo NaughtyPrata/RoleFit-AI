@@ -29,14 +29,14 @@ class CvFooter extends HTMLElement {
     const logo = this.getAttribute("logo") || "";
     const text = this.getAttribute("text") || "";
     const ref = this.getAttribute("data-ref") || "";
-    this.innerHTML = `
-      <footer class="cv-footer">
-        <div class="cv-footer-logo">
-          <img src="${logo}" alt="Logo" />
-        </div>
-        <div class="cv-footer-text">${text}${ref ? `<span class="cv-footer-ref">${ref}</span>` : ""}</div>
-      </footer>
-    `;
+    const logoEl = logo
+      ? `<div class="cv-footer-logo"><img src="${logo}" alt="Logo" /></div>`
+      : "";
+    const textEl =
+      text || ref
+        ? `<div class="cv-footer-text">${text}${ref ? `<span class="cv-footer-ref">${ref}</span>` : ""}</div>`
+        : "";
+    this.innerHTML = `<footer class="cv-footer">${logoEl}${textEl}</footer>`;
   }
 }
 
