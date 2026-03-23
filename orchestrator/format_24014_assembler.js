@@ -40,6 +40,32 @@ const CATEGORY_LABELS = {
 };
 
 /**
+ * Infer total years from experience dates (deterministic fallback when no manual/LLM value).
+ * @param {Array<{dates?: string}>} experience
+ * @returns {string} e.g. "5 years" or ""
+ */
+function calculateYearsFromExperience(experience) {
+  if (!Array.isArray(experience) || !experience.length) return "";
+  const thisYear = new Date().getFullYear();
+  let earliest = thisYear;
+  let latest = thisYear;
+  for (const e of experience) {
+    const d = (e.dates || "").trim();
+    const m = d.match(/(\d{4})\s*[-–—]\s*(\d{4}|Present|Current|Now)/i);
+    if (m) {
+      const start = parseInt(m[1], 10);
+      const endRaw = (m[2] || "").toLowerCase();
+      const end =
+        /present|current|now/.test(endRaw) ? thisYear : parseInt(m[2], 10);
+      if (start < earliest) earliest = start;
+      if (end > latest) latest = end;
+    }
+  }
+  const years = Math.max(1, latest - earliest);
+  return years ? `${years} years` : "";
+}
+
+/**
  * Parse years from user input (e.g. "5", "5 years", "5.5").
  * @param {string} input
  * @returns {number}
@@ -101,8 +127,15 @@ function buildTechnicalExperience(jdParse, _fitPlan, profile, totalYears) {
  * @param {object} params.fitPlan - variant.fit_plan_json
  * @param {object} params.jdParse - variant.jd_parse_json
  * @param {object} params.manualInput - { gender, years_of_experience, citizenship, country_of_residence, email?, phone? }
+ * @param {object} [params.rewriterOutput] - AI-generated narrative from cv_24014_rewriter (narrative, key_achievements, employment, technical_experience)
  */
-export function assemble24014({ profile, fitPlan, jdParse, manualInput = {} }) {
+export function assemble24014({
+  profile,
+  fitPlan,
+  jdParse,
+  manualInput = {},
+  rewriterOutput = null,
+}) {
   if (profile?.source_24014?.format === "24014") {
     const profileWithoutSource = { ...profile };
     delete profileWithoutSource.source_24014;
@@ -129,12 +162,18 @@ export function assemble24014({ profile, fitPlan, jdParse, manualInput = {} }) {
     : "";
 
   const yearsInput = (manualInput.years_of_experience || "").trim();
-  const yearsNum = parseYearsFromInput(yearsInput);
-  const yearsDisplay = yearsInput
-    ? yearsInput.match(/^\d+(?:\.\d+)?\s*years?$/i)
-      ? yearsInput
-      : `${yearsNum} years`
-    : "";
+  const yearsFromRewriter = (rewriterOutput?.years_of_experience || "").trim();
+  const yearsFromProfile = calculateYearsFromExperience(
+    profile.experience || []
+  );
+  const yearsNum = parseYearsFromInput(
+    yearsInput || yearsFromRewriter || yearsFromProfile
+  );
+  const yearsDisplay =
+    yearsInput ||
+    yearsFromRewriter ||
+    yearsFromProfile ||
+    (yearsNum > 0 ? `${yearsNum} years` : "");
 
   const personalParticulars = {
     name_of_staff: fullName,
@@ -146,16 +185,26 @@ export function assemble24014({ profile, fitPlan, jdParse, manualInput = {} }) {
   };
 
   const summary = profile.summary || [];
-  const narrative = buildNarrative(summary, fullName);
+  const rawNarrative = rewriterOutput?.narrative?.trim()
+    ? rewriterOutput.narrative
+    : buildNarrative(summary, fullName);
+  const narrative = truncate(rawNarrative, 600);
 
-  const keyAchievements = [];
-  for (const exp of profile.experience || []) {
-    for (const h of exp.highlights || []) {
-      const t = typeof h === "string" ? h : h.text;
-      if (t) keyAchievements.push(t);
+  let limitedKeyAchievements;
+  if (rewriterOutput?.key_achievements?.length) {
+    limitedKeyAchievements = rewriterOutput.key_achievements
+      .slice(0, 8)
+      .map((s) => truncate(String(s || ""), 250));
+  } else {
+    const keyAchievements = [];
+    for (const exp of profile.experience || []) {
+      for (const h of exp.highlights || []) {
+        const t = typeof h === "string" ? h : h.text;
+        if (t) keyAchievements.push(truncate(String(t), 250));
+      }
     }
+    limitedKeyAchievements = keyAchievements.slice(0, 8);
   }
-  const limitedKeyAchievements = keyAchievements.slice(0, 8);
 
   const pastWorks = (profile.experience || []).slice(1, 4).map((e) => {
     const roleOrg = [e.role, e.organization].filter(Boolean).join(" – ");
@@ -182,20 +231,35 @@ export function assemble24014({ profile, fitPlan, jdParse, manualInput = {} }) {
     institution: e.institution || "",
   }));
 
-  const employment = (profile.experience || []).map((e) => ({
-    period: e.dates || "",
-    appointment: [e.role, e.organization].filter(Boolean).join(", "),
-    responsibilities: (e.highlights || [])
-      .map((h) => (typeof h === "string" ? h : h.text))
-      .filter(Boolean),
-  }));
+  const experienceList = profile.experience || [];
+  const employment = experienceList.map((e, i) => {
+    const period = e.dates || "";
+    const appointment = [e.role, e.organization].filter(Boolean).join(", ");
+    let responsibilities;
+    if (
+      rewriterOutput?.employment?.[i]?.responsibilities?.length
+    ) {
+      responsibilities = rewriterOutput.employment[i].responsibilities.map(
+        (s) => truncate(String(s || ""), 150)
+      );
+    } else {
+      responsibilities = (e.highlights || [])
+        .map((h) => (typeof h === "string" ? h : h.text))
+        .filter(Boolean);
+    }
+    return { period, appointment, responsibilities };
+  });
 
-  const technicalExperience = buildTechnicalExperience(
-    jdParse,
-    fitPlan,
-    profile,
-    yearsNum
-  );
+  let technicalExperience =
+    rewriterOutput?.technical_experience?.length
+      ? rewriterOutput.technical_experience
+      : buildTechnicalExperience(jdParse, fitPlan, profile, yearsNum);
+  technicalExperience = technicalExperience.map((cat) => ({
+    ...cat,
+    bullets: (cat.bullets || []).map((b) =>
+      truncate(String(b || ""), 80)
+    ),
+  }));
 
   const reference = {
     email: manualInput.email || candidate.email || "",
@@ -226,6 +290,13 @@ export function assemble24014({ profile, fitPlan, jdParse, manualInput = {} }) {
     technical_experience: dedupeTechnicalExperience(technicalExperience),
     reference,
   };
+}
+
+/** Truncate to maxLen, add ellipsis if cut. */
+function truncate(str, maxLen) {
+  if (typeof str !== "string" || maxLen <= 0) return str || "";
+  if (str.length <= maxLen) return str;
+  return str.slice(0, maxLen - 3).trim() + "...";
 }
 
 function firstNonEmpty(...values) {

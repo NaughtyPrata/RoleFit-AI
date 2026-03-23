@@ -11,12 +11,16 @@ import path from "path";
 import fs from "fs";
 import { fileURLToPath } from "url";
 import { log, SEVERITY } from "./error.js";
-import { assemble24014 } from "../orchestrator/format_24014_assembler.js";
+import {
+  assemble24014,
+} from "../orchestrator/format_24014_assembler.js";
 import {
   runExtractionPipeline,
+  runJdParseOnly,
   runTailoringPipeline,
   runRewritePipeline,
   runReviewPipeline,
+  run24014RewriterPipeline,
   run24014FeedbackPipeline,
 } from "../orchestrator/pipeline.js";
 import { extractJdText } from "../orchestrator/jd_extractor.js";
@@ -129,13 +133,6 @@ app.post(
         error: "Both CV (.pptx) and JD (.pdf) are required",
       });
     }
-    if (format === "24014" && !cvDocxFile) {
-      return res.status(400).json({
-        ok: false,
-        error:
-          "GovTech 24014 requires both CV (.pptx) and GovTech 24014 CV (.docx)",
-      });
-    }
 
     currentJob = {
       status: "processing",
@@ -158,9 +155,10 @@ app.post(
       try {
         currentJob.step = "extraction+jd_parse";
         let t = Date.now();
-        const [extraction, jdText] = await Promise.all([
+        const jdText = await extractJdText(jdFile.path);
+        const [extraction, jdParseResult] = await Promise.all([
           runExtractionPipeline(cvFile.path),
-          extractJdText(jdFile.path),
+          runJdParseOnly(jdText),
         ]);
         timer("extraction+jd_parse", t);
 
@@ -168,12 +166,13 @@ app.post(
         t = Date.now();
         const tailoring = await runTailoringPipeline(
           extraction.master_profile_id,
-          jdText
+          jdText,
+          jdParseResult
         );
         timer("tailoring", t);
 
         if (format === "24014") {
-          currentJob.step = "assembling";
+          currentJob.step = "rewriting";
           t = Date.now();
           const variant = getVariant(tailoring.variant_id);
           const profile = getMasterProfile(variant.master_profile_id);
@@ -184,11 +183,19 @@ app.post(
               source_24014: docx24014,
             };
           }
+          const rewriterOutput = await run24014RewriterPipeline(
+            tailoring.variant_id
+          );
+          timer("rewriting", t);
+
+          currentJob.step = "assembling";
+          t = Date.now();
           const assembled = assemble24014({
             profile: profile.profile_json,
             fitPlan: variant.fit_plan_json,
             jdParse: variant.jd_parse_json,
             manualInput,
+            rewriterOutput,
           });
           updateVariantJson(tailoring.variant_id, assembled);
           timer("assembling", t);

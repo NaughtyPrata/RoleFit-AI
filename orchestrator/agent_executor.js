@@ -8,6 +8,7 @@ import { readFileSync } from "fs";
 import { resolve } from "path";
 import OpenAI from "openai";
 import axios from "axios";
+import { jsonrepair } from "jsonrepair";
 import dotenv from "dotenv";
 
 dotenv.config();
@@ -81,7 +82,18 @@ async function callOpenAI(agent, prompt, inputData) {
 }
 
 async function callOpenRouter(agent, prompt, inputData) {
-  // Agent: profile_builder | Model: anthropic/claude-sonnet-4-20250514 | Called from: agent_executor.js
+  const provider = agent.params?.hardware_provider || "default";
+  const inputChars = inputData.image_base64
+    ? "(image)"
+    : JSON.stringify(inputData).length;
+  console.log(
+    `[OpenRouter] ${agent.id} → ${agent.model} (${provider}) | input: ${inputChars} chars | waiting for response...`
+  );
+  const start = Date.now();
+  const heartbeat = setInterval(() => {
+    const elapsed = Math.round((Date.now() - start) / 1000);
+    console.log(`[OpenRouter] ${agent.id} still waiting... ${elapsed}s`);
+  }, 15000);
   let response;
   try {
     response = await axios.post(
@@ -124,6 +136,7 @@ async function callOpenRouter(agent, prompt, inputData) {
       }
     );
   } catch (err) {
+    clearInterval(heartbeat);
     const detail = err.response?.data || err.message;
     console.error(
       `[OpenRouter] ${agent.id} error:`,
@@ -133,10 +146,12 @@ async function callOpenRouter(agent, prompt, inputData) {
       `OpenRouter call failed for ${agent.id}: ${JSON.stringify(detail)}`
     );
   }
+  clearInterval(heartbeat);
 
+  const elapsed = ((Date.now() - start) / 1000).toFixed(1);
   const content = response.data.choices[0].message.content;
   console.log(
-    `[OpenRouter] ${agent.id} raw response length: ${content.length}`
+    `[OpenRouter] ${agent.id} ← ${content.length} chars in ${elapsed}s`
   );
   const jsonMatch = content.match(/\{[\s\S]*\}/);
   if (!jsonMatch) {
@@ -149,11 +164,16 @@ async function callOpenRouter(agent, prompt, inputData) {
   try {
     return JSON.parse(jsonMatch[0]);
   } catch (parseErr) {
-    console.error(
-      `[OpenRouter] ${agent.id} JSON parse failed. First 500 chars:`,
-      jsonMatch[0].substring(0, 500)
-    );
-    throw parseErr;
+    try {
+      const repaired = jsonrepair(jsonMatch[0]);
+      return JSON.parse(repaired);
+    } catch (repairErr) {
+      console.error(
+        `[OpenRouter] ${agent.id} JSON parse failed. First 500 chars:`,
+        jsonMatch[0].substring(0, 500)
+      );
+      throw parseErr;
+    }
   }
 }
 

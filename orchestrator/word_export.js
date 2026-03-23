@@ -32,6 +32,26 @@ const SPACING_AFTER_LARGE = 200;
 const SPACING_SECTION_BEFORE = 240;
 const SPACING_FOOTER_BEFORE = 400;
 
+/** 24014: Arial to match web (sans-serif); generous spacing to match preview */
+const FONT_24014 = "Arial";
+const S_24014 = { after: 120 };
+const S_24014_BULLET = { after: 80 };
+const S_24014_SECTION = { after: 180 };
+
+function tr24014(text, opts = {}) {
+  return new TextRun({ text, font: FONT_24014, ...opts });
+}
+
+function p24014(textOrChildren, opts = {}) {
+  if (Array.isArray(textOrChildren)) {
+    return new Paragraph({ children: textOrChildren, ...opts });
+  }
+  return new Paragraph({
+    children: [tr24014(textOrChildren || "")],
+    ...opts,
+  });
+}
+
 /** 24014 reference: gray header background */
 const HEADER_SHADING = { fill: "D9D9D9" };
 
@@ -353,17 +373,24 @@ function cellBorders() {
 function sectionHeaderCell(text) {
   return new TableCell({
     children: [
-      new Paragraph({ children: [new TextRun({ text, bold: true })] }),
+      new Paragraph({
+        children: [tr24014(text, { bold: true })],
+        spacing: S_24014_SECTION,
+      }),
     ],
     shading: HEADER_SHADING,
     borders: cellBorders(),
+    margins: CELL_MARGIN,
   });
 }
+
+const CELL_MARGIN = { top: 100, bottom: 100, left: 100, right: 100 };
 
 function contentCell(children) {
   return new TableCell({
     children: Array.isArray(children) ? children : [children],
     borders: cellBorders(),
+    margins: CELL_MARGIN,
   });
 }
 
@@ -383,6 +410,7 @@ function build24014SectionRow(headerText, content) {
         new TableCell({
           children: contentChildren,
           borders: cellBorders(),
+          margins: CELL_MARGIN,
         }),
       ],
     }),
@@ -402,11 +430,9 @@ function build24014PersonalParticularsTable(pp) {
     ([label, value]) =>
       new TableRow({
         children: [
-          contentCell([new Paragraph(label)]),
+          contentCell([p24014(label, { spacing: S_24014 })]),
           contentCell([
-            new Paragraph({
-              children: [new TextRun({ text: value, bold: true })],
-            }),
+            p24014([tr24014(value, { bold: true })], { spacing: S_24014 }),
           ]),
         ],
       })
@@ -422,57 +448,73 @@ function build24014PersonalParticularsTable(pp) {
 function build24014ProfileContent(profile) {
   const paras = [];
   if (profile.narrative) {
-    paras.push(
-      new Paragraph({ children: [new TextRun({ text: profile.narrative })] })
-    );
+    paras.push(p24014(profile.narrative, { spacing: S_24014 }));
   }
   if (profile.key_achievements?.length) {
     paras.push(
-      new Paragraph({
-        children: [new TextRun({ text: "Key Achievements:", bold: true })],
+      p24014([tr24014("Key Achievements:", { bold: true })], {
+        spacing: S_24014_SECTION,
       })
     );
     for (const a of profile.key_achievements) {
-      paras.push(new Paragraph({ text: a, bullet: { level: 0 } }));
+      paras.push(
+        new Paragraph({
+          children: [tr24014(a)],
+          bullet: { level: 0 },
+          spacing: S_24014_BULLET,
+        })
+      );
     }
   }
   if (profile.past_works?.length) {
     const pronoun = profile.past_works_intro || "Their";
     paras.push(
-      new Paragraph({ text: `${pronoun} past and present portfolio includes:` })
+      p24014(`${pronoun} past and present portfolio includes:`, {
+        spacing: S_24014,
+      })
     );
-    paras.push(new Paragraph({ text: "Past works:", bullet: { level: 0 } }));
+    paras.push(
+      new Paragraph({
+        children: [tr24014("Past works:")],
+        bullet: { level: 0 },
+        spacing: S_24014_BULLET,
+      })
+    );
     for (const w of profile.past_works) {
-      paras.push(new Paragraph({ text: w, bullet: { level: 0 } }));
+      paras.push(
+        new Paragraph({
+          children: [tr24014(w)],
+          bullet: { level: 0 },
+          spacing: S_24014_BULLET,
+        })
+      );
     }
   }
   if (profile.notable_projects?.length) {
     paras.push(
-      new Paragraph({
-        children: [
-          new TextRun({ text: "Other Notable Projects:", bold: true }),
-        ],
+      p24014([tr24014("Other Notable Projects:", { bold: true })], {
+        spacing: S_24014_SECTION,
       })
     );
     let letter = 97;
     for (const p of profile.notable_projects) {
       const chr = String.fromCharCode(letter++);
       paras.push(
-        new Paragraph({
-          text: `${chr}. ${p.name || ""} – ${p.description || ""}`,
+        p24014(`${chr}. ${p.name || ""} – ${p.description || ""}`, {
+          spacing: S_24014,
         })
       );
     }
   }
   if (profile.present_work) {
     paras.push(
-      new Paragraph({
-        children: [new TextRun({ text: "Present Work:", bold: true })],
+      p24014([tr24014("Present Work:", { bold: true })], {
+        spacing: S_24014_SECTION,
       })
     );
-    paras.push(new Paragraph({ text: profile.present_work }));
+    paras.push(p24014(profile.present_work, { spacing: S_24014 }));
   }
-  return paras.length ? paras : [new Paragraph({ text: "" })];
+  return paras.length ? paras : [p24014("")];
 }
 
 function build24014EducationTable(education) {
@@ -481,25 +523,29 @@ function build24014EducationTable(education) {
       new TableCell({
         children: [
           new Paragraph({
-            children: [new TextRun({ text: "Period", bold: true })],
+            children: [tr24014("Period", { bold: true })],
+            spacing: S_24014,
           }),
         ],
         shading: HEADER_SHADING,
         borders: cellBorders(),
+        margins: CELL_MARGIN,
       }),
       new TableCell({
         children: [
           new Paragraph({
             children: [
-              new TextRun({
-                text: "Discipline / University (Name and Country) / Certifications",
-                bold: true,
-              }),
+              tr24014(
+                "Discipline / University (Name and Country) / Certifications",
+                { bold: true }
+              ),
             ],
+            spacing: S_24014,
           }),
         ],
         shading: HEADER_SHADING,
         borders: cellBorders(),
+        margins: CELL_MARGIN,
       }),
     ],
   });
@@ -507,12 +553,13 @@ function build24014EducationTable(education) {
     (e) =>
       new TableRow({
         children: [
-          contentCell([new Paragraph(e.period || "")]),
+          contentCell([p24014(e.period || "", { spacing: S_24014 })]),
           contentCell([
-            new Paragraph(
+            p24014(
               [e.discipline || "", e.institution || ""]
                 .filter(Boolean)
-                .join(" / ")
+                .join(" / "),
+              { spacing: S_24014 }
             ),
           ]),
         ],
@@ -532,44 +579,57 @@ function build24014EmploymentTable(employment) {
       new TableCell({
         children: [
           new Paragraph({
-            children: [new TextRun({ text: "Period", bold: true })],
+            children: [tr24014("Period", { bold: true })],
+            spacing: S_24014,
           }),
         ],
         shading: HEADER_SHADING,
         borders: cellBorders(),
+        margins: CELL_MARGIN,
       }),
       new TableCell({
         children: [
           new Paragraph({
-            children: [
-              new TextRun({ text: "Appointment / Organisations", bold: true }),
-            ],
+            children: [tr24014("Appointment / Organisations", { bold: true })],
+            spacing: S_24014,
           }),
         ],
         shading: HEADER_SHADING,
         borders: cellBorders(),
+        margins: CELL_MARGIN,
       }),
       new TableCell({
         children: [
           new Paragraph({
-            children: [new TextRun({ text: "Responsibilities", bold: true })],
+            children: [tr24014("Responsibilities", { bold: true })],
+            spacing: S_24014,
           }),
         ],
         shading: HEADER_SHADING,
         borders: cellBorders(),
+        margins: CELL_MARGIN,
       }),
     ],
   });
   const dataRows = employment.map((emp) => {
     const respItems = normalizeResponsibilities(emp.responsibilities);
     const respParas = respItems.map(
-      (r) => new Paragraph({ text: r, bullet: { level: 0 } })
+      (r) =>
+        new Paragraph({
+          children: [tr24014(r)],
+          bullet: { level: 0 },
+          spacing: S_24014_BULLET,
+        })
     );
     return new TableRow({
       children: [
-        contentCell([new Paragraph(emp.period || "")]),
-        contentCell([new Paragraph(normalizeAppointment(emp.appointment))]),
-        contentCell(respParas.length ? respParas : [new Paragraph("")]),
+        contentCell([p24014(emp.period || "", { spacing: S_24014 })]),
+        contentCell([
+          p24014(normalizeAppointment(emp.appointment), { spacing: S_24014 }),
+        ]),
+        contentCell(
+          respParas.length ? respParas : [p24014("", { spacing: S_24014 })]
+        ),
       ],
     });
   });
@@ -649,31 +709,35 @@ function build24014TechnicalExperienceTable(tech) {
       new TableCell({
         children: [
           new Paragraph({
-            children: [new TextRun({ text: "S/N", bold: true })],
+            children: [tr24014("S/N", { bold: true })],
+            spacing: S_24014,
           }),
         ],
         shading: HEADER_SHADING,
         borders: cellBorders(),
+        margins: CELL_MARGIN,
       }),
       new TableCell({
         children: [
           new Paragraph({
-            children: [
-              new TextRun({ text: "Areas of experience", bold: true }),
-            ],
+            children: [tr24014("Areas of experience", { bold: true })],
+            spacing: S_24014,
           }),
         ],
         shading: HEADER_SHADING,
         borders: cellBorders(),
+        margins: CELL_MARGIN,
       }),
       new TableCell({
         children: [
           new Paragraph({
-            children: [new TextRun({ text: "Number of year(s)", bold: true })],
+            children: [tr24014("Number of year(s)", { bold: true })],
+            spacing: S_24014,
           }),
         ],
         shading: HEADER_SHADING,
         borders: cellBorders(),
+        margins: CELL_MARGIN,
       }),
     ],
   });
@@ -681,9 +745,9 @@ function build24014TechnicalExperienceTable(tech) {
     (r) =>
       new TableRow({
         children: [
-          contentCell([new Paragraph(String(r.sn))]),
-          contentCell([new Paragraph(r.area)]),
-          contentCell([new Paragraph(r.years)]),
+          contentCell([p24014(String(r.sn), { spacing: S_24014 })]),
+          contentCell([p24014(r.area, { spacing: S_24014 })]),
+          contentCell([p24014(r.years, { spacing: S_24014 })]),
         ],
       })
   );
@@ -702,75 +766,79 @@ function build24014ReferenceContent(ref) {
         new TableCell({
           children: [
             new Paragraph({
-              children: [new TextRun({ text: "S/N", bold: true })],
+              children: [tr24014("S/N", { bold: true })],
+              spacing: S_24014,
             }),
           ],
           shading: HEADER_SHADING,
           borders: cellBorders(),
+          margins: CELL_MARGIN,
         }),
         new TableCell({
           children: [
             new Paragraph({
               children: [
-                new TextRun({
-                  text: "Name of Company (i.e. Customer)",
-                  bold: true,
-                }),
+                tr24014("Name of Company (i.e. Customer)", { bold: true }),
               ],
+              spacing: S_24014,
             }),
           ],
           shading: HEADER_SHADING,
           borders: cellBorders(),
+          margins: CELL_MARGIN,
         }),
         new TableCell({
           children: [
             new Paragraph({
               children: [
-                new TextRun({
-                  text: "Details of Past / Current Contracts executed by the Supplier",
-                  bold: true,
-                }),
+                tr24014(
+                  "Details of Past / Current Contracts executed by the Supplier",
+                  { bold: true }
+                ),
               ],
+              spacing: S_24014,
             }),
           ],
           shading: HEADER_SHADING,
           borders: cellBorders(),
+          margins: CELL_MARGIN,
         }),
         new TableCell({
           children: [
             new Paragraph({
               children: [
-                new TextRun({ text: "Total Value of Contract", bold: true }),
+                tr24014("Total Value of Contract", { bold: true }),
               ],
+              spacing: S_24014,
             }),
           ],
           shading: HEADER_SHADING,
           borders: cellBorders(),
+          margins: CELL_MARGIN,
         }),
         new TableCell({
           children: [
             new Paragraph({
               children: [
-                new TextRun({
-                  text: "Percentage of Work Completed",
-                  bold: true,
-                }),
+                tr24014("Percentage of Work Completed", { bold: true }),
               ],
+              spacing: S_24014,
             }),
           ],
           shading: HEADER_SHADING,
           borders: cellBorders(),
+          margins: CELL_MARGIN,
         }),
         new TableCell({
           children: [
             new Paragraph({
-              children: [
-                new TextRun({ text: "Date of Completion", bold: true }),
-              ],
+              children: [tr24014("Date of Completion", { bold: true })],
+              spacing: S_24014,
             }),
           ],
           shading: HEADER_SHADING,
           borders: cellBorders(),
+          margins: CELL_MARGIN,
         }),
       ],
     });
@@ -779,12 +847,22 @@ function build24014ReferenceContent(ref) {
       (s) =>
         new TableRow({
           children: [
-            contentCell([new Paragraph(s.sn || "")]),
-            contentCell([new Paragraph(s.name_of_company || "")]),
-            contentCell([new Paragraph(s.contract_details || "")]),
-            contentCell([new Paragraph(s.total_value_of_contract || "")]),
-            contentCell([new Paragraph(s.percentage_of_work_completed || "")]),
-            contentCell([new Paragraph(s.date_of_completion || "")]),
+            contentCell([p24014(s.sn || "", { spacing: S_24014 })]),
+            contentCell([p24014(s.name_of_company || "", { spacing: S_24014 })]),
+            contentCell([
+              p24014(s.contract_details || "", { spacing: S_24014 }),
+            ]),
+            contentCell([
+              p24014(s.total_value_of_contract || "", { spacing: S_24014 }),
+            ]),
+            contentCell([
+              p24014(s.percentage_of_work_completed || "", {
+                spacing: S_24014,
+              }),
+            ]),
+            contentCell([
+              p24014(s.date_of_completion || "", { spacing: S_24014 }),
+            ]),
           ],
         })
     );
@@ -797,7 +875,7 @@ function build24014ReferenceContent(ref) {
   }
 
   return [
-    new Paragraph({ text: `Email: ${ref.email || ""}` }),
-    new Paragraph({ text: `Phone: ${ref.phone || ""}` }),
+    p24014(`Email: ${ref.email || ""}`, { spacing: S_24014 }),
+    p24014(`Phone: ${ref.phone || ""}`, { spacing: S_24014 }),
   ];
 }

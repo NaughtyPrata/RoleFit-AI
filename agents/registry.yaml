@@ -80,8 +80,8 @@ agents:
     name: CV Rewriter
     version: 0.1.0
     enabled: true
-    provider: openai
-    model: gpt-5.2
+    provider: openrouter
+    model: meta-llama/llama-3.3-70b-instruct
     description: Rewrite candidate CV content tailored to a JD, respecting fixed layout character constraints.
     tags: [rewriting, composition]
     prompt_file: prompts/cv_rewriter.md
@@ -89,6 +89,7 @@ agents:
     params:
       temperature: 0.3
       max_tokens: 4000
+      hardware_provider: groq
     guardrails:
       - output_json_only
       - no_invented_facts
@@ -99,8 +100,8 @@ agents:
     name: CV Reviewer — Relevance
     version: 0.1.0
     enabled: true
-    provider: openai
-    model: gpt-5.2
+    provider: openrouter
+    model: openai/gpt-5.2
     description: Reviews generated CV for JD keyword alignment, skills match, and domain fit.
     tags: [review, scoring]
     prompt_file: prompts/cv_reviewer_relevance.md
@@ -146,12 +147,30 @@ agents:
       - output_json_only
       - no_bias
 
+  - id: cv_24014_rewriter
+    name: GovTech 24014 Rewriter
+    version: 0.1.0
+    enabled: true
+    provider: openrouter
+    model: meta-llama/llama-3.3-70b-instruct
+    description: Rewrites raw profile into achievement-focused 24014 narrative content.
+    tags: [rewriting, 24014]
+    prompt_file: prompts/cv_24014_rewriter.md
+    output_schema: schemas/cv_24014_rewriter_output.schema.json
+    params:
+      temperature: 0.3
+      max_tokens: 8000
+      hardware_provider: groq
+    guardrails:
+      - output_json_only
+      - no_invented_facts
+
   - id: cv_24014_feedback
     name: GovTech 24014 Feedback
     version: 0.1.0
     enabled: true
     provider: openrouter
-    model: anthropic/claude-sonnet-4
+    model: meta-llama/llama-3.3-70b-instruct
     description: Applies user feedback to a 24014 format document. Surgical edits only.
     tags: [feedback, 24014]
     prompt_file: prompts/cv_24014_feedback.md
@@ -159,6 +178,7 @@ agents:
     params:
       temperature: 0.2
       max_tokens: 8000
+      hardware_provider: groq
     guardrails:
       - output_json_only
       - no_invented_facts

@@ -56,7 +56,7 @@
         <app-landing-drop-zone
           id="drop-cv-docx"
           label="GovTech 24014 CV (DOCX)"
-          hint="Required for GovTech 24014 format. Drop .docx file here or click to browse"
+          hint="Optional. Drop existing GovTech 24014 .docx to merge, or leave empty to use CV data only"
           accept=".docx"
           icon="document"
           hidden
@@ -79,15 +79,14 @@
         </h3>
         <div class="manual-input-grid">
           <label class="manual-input-label" for="input-years-experience"
-            >Years of experience <span class="required-asterisk">*</span></label
+            >Years of experience</label
           >
           <input
             class="manual-input-field"
             id="input-years-experience"
             type="text"
-            placeholder="e.g. 5"
+            placeholder="Auto from CV (or enter e.g. 5 to override)"
             inputmode="numeric"
-            required
           />
           <label class="manual-input-label" for="input-citizenship"
             >Citizenship <span class="required-asterisk">*</span></label

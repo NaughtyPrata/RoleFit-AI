@@ -53,7 +53,6 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   const input24014Ids = [
-    "input-years-experience",
     "input-citizenship",
     "input-country",
     "input-email",
@@ -69,10 +68,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function updateButton() {
     const hasBaseFiles = cvDrop?.file && jdDrop?.file;
-    const has24014Docx = selectedFormat !== "24014" || cvDocxDrop?.file;
     const canProceed =
       hasBaseFiles &&
-      has24014Docx &&
       (selectedFormat !== "24014" || is24014FieldsValid());
     btn.disabled = !canProceed;
   }
@@ -91,11 +88,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   btn?.addEventListener("click", async () => {
     if (!cvDrop?.file || !jdDrop?.file) return;
-    if (selectedFormat === "24014" && !cvDocxDrop?.file) {
-      showUserError("Please upload the GovTech 24014 DOCX file");
-      return;
-    }
-
     if (selectedFormat === "24014" && !is24014FieldsValid()) {
       showUserError(
         "Please fill in all additional details (required for 24014)"
@@ -112,7 +104,7 @@ document.addEventListener("DOMContentLoaded", () => {
     form.append("gender", selectedGender);
     form.append("format", selectedFormat);
     if (selectedFormat === "24014") {
-      form.append("cv_docx", cvDocxDrop.file);
+      if (cvDocxDrop?.file) form.append("cv_docx", cvDocxDrop.file);
       form.append(
         "years_of_experience",
         document.getElementById("input-years-experience")?.value || ""

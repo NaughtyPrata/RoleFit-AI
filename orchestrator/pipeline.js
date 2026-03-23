@@ -308,39 +308,56 @@ async function runDocxExtractionPipeline(docxPath) {
   };
 }
 
-async function runTailoringPipeline(masterProfileId, jdText) {
-  console.log("=== Tailoring Pipeline Started ===");
-
+/**
+ * Parse JD text only. Used to overlap with extraction.
+ */
+async function runJdParseOnly(jdText) {
   const registry = loadRegistry();
-
-  console.log("Step 1: Parsing JD...");
   const jdParserAgent = getAgent(registry, "jd_parser");
-  const jdParseResult = await executeAgent(jdParserAgent, {
-    jd_text: jdText,
-  });
-  console.log("Step 1 complete: JD parsed");
+  return executeAgent(jdParserAgent, { jd_text: jdText });
+}
 
+/**
+ * Create fit plan from profile + jd_parse. Call after extraction and jd_parse complete.
+ */
+async function runFitPlanOnly(masterProfileId, jdParseData) {
+  const registry = loadRegistry();
   const profile = getMasterProfile(masterProfileId);
   if (!profile) {
     throw new Error(`Master profile not found: ${masterProfileId}`);
   }
-
-  console.log("Step 2: Creating fit plan...");
   const fitPlannerAgent = getAgent(registry, "fit_planner");
-  const fitPlanResult = await executeAgent(fitPlannerAgent, {
+  return executeAgent(fitPlannerAgent, {
     master_profile: profile.profile_json,
-    jd_parse: jdParseResult.data,
+    jd_parse: jdParseData,
   });
-  console.log("Step 2 complete: Fit plan created");
+}
 
-  console.log("Step 3: Saving to database...");
+async function runTailoringPipeline(masterProfileId, jdText, jdParseResult = null) {
+  console.log("=== Tailoring Pipeline Started ===");
+
+  let jdParse;
+  let jdParseMeta;
+  if (jdParseResult) {
+    jdParse = jdParseResult.data;
+    jdParseMeta = jdParseResult.meta;
+  } else {
+    const res = await runJdParseOnly(jdText);
+    jdParse = res.data;
+    jdParseMeta = res.meta;
+  }
+
+  console.log("Creating fit plan...");
+  const fitPlanResult = await runFitPlanOnly(masterProfileId, jdParse);
+  console.log("Step complete: Fit plan created");
+
   const variantId = insertVariant(
     masterProfileId,
     jdText,
-    jdParseResult.data,
+    jdParse,
     fitPlanResult.data
   );
-  console.log(`Step 3 complete: Saved as variant ${variantId}`);
+  console.log(`Saved as variant ${variantId}`);
 
   console.log("=== Tailoring Pipeline Complete ===");
   console.log(`Variant ID: ${variantId}`);
@@ -349,9 +366,9 @@ async function runTailoringPipeline(masterProfileId, jdText) {
 
   return {
     variant_id: variantId,
-    jd_parse: jdParseResult.data,
+    jd_parse: jdParse,
     fit_plan: fitPlanResult.data,
-    agent_logs: [jdParseResult.meta, fitPlanResult.meta],
+    agent_logs: [jdParseMeta, fitPlanResult.meta],
   };
 }
 
@@ -466,6 +483,33 @@ async function runReviewPipeline(variantId) {
   return results;
 }
 
+/**
+ * Run the 24014 rewriter agent to produce achievement-focused narrative content.
+ * Used before assemble24014 when building from PPTX (no DOCX source).
+ */
+async function run24014RewriterPipeline(variantId) {
+  const registry = loadRegistry();
+  const variant = getVariant(variantId);
+  if (!variant) throw new Error(`Variant not found: ${variantId}`);
+
+  const profile = getMasterProfile(variant.master_profile_id);
+  if (!profile)
+    throw new Error(`Master profile not found: ${variant.master_profile_id}`);
+
+  // Skip if we have DOCX source — it already has good content
+  if (profile.profile_json?.source_24014?.format === "24014") {
+    return null;
+  }
+
+  const agent = getAgent(registry, "cv_24014_rewriter");
+  const result = await executeAgent(agent, {
+    master_profile: profile.profile_json,
+    jd_parse: variant.jd_parse_json,
+    fit_plan: variant.fit_plan_json,
+  });
+  return result.data;
+}
+
 async function run24014FeedbackPipeline(variantId, feedback) {
   console.log("=== 24014 Feedback Pipeline Started ===");
 
@@ -497,8 +541,10 @@ async function run24014FeedbackPipeline(variantId, feedback) {
 
 export {
   runExtractionPipeline,
+  runJdParseOnly,
   runTailoringPipeline,
   runRewritePipeline,
   runReviewPipeline,
+  run24014RewriterPipeline,
   run24014FeedbackPipeline,
 };

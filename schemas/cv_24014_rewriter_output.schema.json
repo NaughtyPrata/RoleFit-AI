@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cv_24014_rewriter_output.schema.json",
+  "title": "CV24014RewriterOutput",
+  "description": "AI-generated narrative content for GovTech 24014 format",
+  "type": "object",
+  "required": [
+    "narrative",
+    "key_achievements",
+    "employment",
+    "technical_experience",
+    "years_of_experience"
+  ],
+  "properties": {
+    "years_of_experience": {
+      "type": "string",
+      "description": "Total years of relevant experience inferred from profile.experience dates, e.g. '6 years', '5.5 years'"
+    },
+    "narrative": {
+      "type": "string",
+      "maxLength": 600,
+      "description": "Opening paragraph(s) about the candidate tailored to the JD. 2-4 sentences. Max 600 characters."
+    },
+    "key_achievements": {
+      "type": "array",
+      "items": { "type": "string", "maxLength": 250 },
+      "minItems": 2,
+      "maxItems": 8,
+      "description": "Project/capability-based narrative achievements. Each item max 250 chars. Format: 'Project or Capability Title: Led/Designed/Delivered... outcome.'"
+    },
+    "employment": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["responsibilities"],
+        "properties": {
+          "responsibilities": {
+            "type": "array",
+            "items": { "type": "string", "maxLength": 150 },
+            "description": "Achievement bullets for this role. Each max 150 chars. Format: 'Led/Delivered... outcome.'"
+          }
+        }
+      }
+    },
+    "technical_experience": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["header", "bullets"],
+        "properties": {
+          "header": { "type": "string" },
+          "bullets": {
+            "type": "array",
+            "items": { "type": "string", "maxLength": 80 },
+            "description": "Capability areas with years, max 80 chars each. E.g. 'Experience and Interface Design – 6.0 years'"
+          }
+        }
+      }
+    }
+  }
+}
